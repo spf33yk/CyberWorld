@@ -178,3 +178,27 @@ main.screen-battle{
   .combat-hp{width:92%;font-size:8px;height:10px;bottom:2%}
   .screen-battle .hero-token{bottom:20%}
 }
+/* Keep the tile art under the interaction highlights. */
+.screen-battle .battle-layout{grid-template-rows:minmax(465px,1fr) auto}
+.screen-battle .battle-layout>.battlefield{padding:55px clamp(10px,2.2vw,35px) 8px}
+.screen-battle .battle-grid{max-width:1240px;margin:26px auto 12px}
+.screen-battle .tile,.screen-battle .tile.enemy-side,.screen-battle .tile.player-tile{
+  background-image:linear-gradient(#091a2c32,#091a2c32),var(--tile-art);
+  background-size:100% 100%;
+  background-position:center;
+}
+.screen-battle .tile{--tile-art:url('assets/arena-tile-ally.webp');aspect-ratio:2.08;box-shadow:inset 0 -2px #7bd5fa70}
+.screen-battle .tile.enemy-side{--tile-art:url('assets/arena-tile-enemy.webp')}
+.screen-battle .tile.player-tile{box-shadow:inset 0 0 0 2px #79e9ffc0}
+.screen-battle .tile.danger{background-image:repeating-linear-gradient(125deg,#ed964a78 0 8px,#763a4e66 8px 16px),var(--tile-art)}
+.screen-battle .tile.target{background-image:linear-gradient(#d7aa4055,#d7aa4055),var(--tile-art)}
+.screen-battle .tile.hit-target,.screen-battle .tile.move-target,.screen-battle .tile.skill-target{
+  background-image:linear-gradient(#4bbccc55,#4bbccc55),var(--tile-art);
+}
+.screen-battle .enemy-line{justify-content:center}
+@media(max-width:700px){
+  .screen-battle .battle-layout{grid-template-rows:minmax(385px,1fr) auto}
+  .screen-battle .battle-layout>.battlefield{padding:78px 5px 6px}
+  .screen-battle .battle-grid{margin-top:20px}
+  .screen-battle .tile{aspect-ratio:1.25}
+}
