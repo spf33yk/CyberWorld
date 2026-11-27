@@ -1,0 +1,29 @@
+.card.card-face.type-attack{--kind-color:#ffad80;--face:#291d26;--frame:polygon(8px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 8px)}
+.card.card-face.type-skill{--kind-color:#93dcff;--face:#122737;--frame:inset(0 round 12px)}
+.card.card-face.type-power{--kind-color:#dac1ff;--face:#251b40;--frame:polygon(13px 0,calc(100% - 13px) 0,100% 13px,100% calc(100% - 13px),calc(100% - 13px) 100%,13px 100%,0 calc(100% - 13px),0 13px)}
+.card.card-face,.screen-battle .hand .battle-card .card.card-face{
+  background:var(--face);border:0;border-radius:0;clip-path:var(--frame);
+  box-shadow:inset 0 0 0 2px var(--kind-color);
+  grid-template-rows:36px 58px 16px 1fr;
+}
+.card.card-face:focus-visible,.battle-card.move-armed .card.card-face{
+  outline:none;box-shadow:inset 0 0 0 3px #fff6ce;
+}
+.card-face .card-illustration{grid-row:2;display:block;overflow:hidden;border-radius:3px;min-width:0;background:#091426}
+.card-face .card-illustration img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.card-face .card-type{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:100%;white-space:nowrap;padding:0 3px}
+.card-face .card-element{display:grid;place-items:center;min-width:13px;height:13px;border-radius:50%;background:#3d4758;color:white;font-size:9px}
+.card-face .card-element.fire{background:#883b25}.card-face .card-element.water{background:#235f92}
+.card-face .card-element.bolt{background:#6b560b}.card-face .card-element.wood{background:#37663a}
+.card-face .card-subtype{color:#f1effc;font-size:9px}
+.card-face .card-kind{font-size:10px}
+.card-face .move-arrow{color:#8591a2;text-shadow:none}
+.card-face .move-arrow.is-allowed{color:#d0fcff;text-shadow:0 0 5px #00baff}
+.screen-battle .tile,.screen-battle .tile.enemy-side{
+  box-shadow:inset 0 0 0 1px #559fc883,inset 0 -3px #5dbbee70;
+}
+.screen-battle .tile.enemy-side{box-shadow:inset 0 0 0 1px #b9638a83,inset 0 -3px #dd82a670}
+.screen-battle .tile.player-tile{box-shadow:inset 0 0 0 2px #79e9ffc0}
+.screen-battle .tile.danger{box-shadow:inset 0 -2px #ffc273}
+.screen-battle .tile.target{box-shadow:inset 0 -3px #ffdf80}
+.screen-battle .tile.hit-target,.screen-battle .tile.move-target,.screen-battle .tile.skill-target{box-shadow:inset 0 0 0 2px #9cefff}
