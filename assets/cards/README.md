@@ -2,7 +2,7 @@
 
 共通カードはこのフォルダの `ID.webp`、専用カードは `assets/heroes/card-ID.png` を入れ替えると絵を更新できます。中央に主役を置いた横長画像を使うと、手札でも見切れにくくなります。枠、名前、左上のコストと移動方向、属性・種類・タイプはゲーム側で重ねます。枠の定義は `card-face.css` にあります。
 
-フレーム素材は `assets/card-frames/` の `attack.png`・`skill.png`・`power.png` です。各画像は中央が透明な320×484pxのPNGで、カードの絵とは個別に交換できます。
+現在のフレーム素材は `assets/card-frames/` の `circuit-attack.png`・`circuit-skill.png`・`circuit-power.png` です。各画像は中央が透明な320×484pxのPNGで、カードの絵とは個別に交換できます。
 
 | ID | カード | イラスト案 |
 |---|---|---|
