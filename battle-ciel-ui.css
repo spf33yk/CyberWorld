@@ -60,3 +60,121 @@
 .battle-piles{display:flex;gap:7px}.battle-piles button{width:49px;height:48px;font-size:16px}.battle-piles b{font-size:11px;position:absolute;top:-8px;right:-5px;color:#ffe3fa;background:#291245;border:1px solid #f7a5e7;border-radius:50%;min-width:17px;line-height:15px}
 @media(max-width:900px){.battle-bottom-hud{grid-template-columns:85px minmax(0,1fr) 100px;padding:8px 5px}.end-turn-button{width:98px}.battle-piles button{width:43px}.battle-resources{font-size:9px}.battle-resources .energy-diamond{font-size:20px}}
 @media(max-width:700px){.screen-battle .battle-layout{display:grid;grid-template-rows:minmax(345px,auto) 210px;height:auto}.screen-battle .battlefield{height:auto;min-height:345px;padding:59px 7px 10px}.battle-vitals{font-size:10px;gap:4px}.battle-vitals .hp-track{width:55px}.battle-hud-buttons button{width:34px;height:36px;font-size:15px}.battle-bottom-hud{grid-template-columns:60px minmax(0,1fr) 75px;gap:2px}.screen-battle .battle-bottom-hud .hand{height:190px;justify-content:flex-start}.battle-card{flex-basis:130px}.battle-resources .energy-diamond strong{font-size:13px}.battle-turn-controls{gap:8px;margin-bottom:10px}.end-turn-button{width:73px;min-height:43px;font-size:10px}.battle-piles{gap:2px}.battle-piles button{width:35px;height:38px;font-size:12px}.battle-piles small{font-size:7px}}
+/* The arena, HUD and hand share a single continuous backdrop. */
+main.screen-battle{
+  padding:0;
+  background:linear-gradient(180deg,#050d1c88,transparent 24%,#050c1a33 61%,#040914ee),url('assets/battle-network-depths.webp') center center/cover no-repeat #081426;
+}
+.screen-battle .battle-layout{
+  height:auto;
+  min-height:calc(100svh - 76px);
+  grid-template-rows:minmax(440px,1fr) auto;
+  gap:0;
+}
+.screen-battle .battle-layout>.battlefield{
+  height:auto;
+  min-height:0;
+  padding:64px clamp(12px,4vw,64px) 8px;
+  justify-content:center;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:none;
+}
+.screen-battle .battlefield::before,.screen-battle .battlefield::after{content:none}
+.screen-battle .battle-grid{
+  width:100%;
+  max-width:1040px;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  margin:22px auto 12px;
+  transform:perspective(1200px) rotateX(11deg);
+  gap:4px;
+}
+.screen-battle .tile{
+  aspect-ratio:2.1;
+  border:0;
+  background:#28648f48;
+  box-shadow:inset 0 -1px #6bcaff70;
+}
+.screen-battle .tile.enemy-side{background:#7d39604a;box-shadow:inset 0 -1px #ea81ac80}
+.screen-battle .tile.player-tile{outline:0;background:#38afd55c;z-index:2}
+.screen-battle .tile.danger{background:repeating-linear-gradient(125deg,#c868375c 0 9px,#71314569 9px 18px);box-shadow:inset 0 -2px #ffc273}
+.screen-battle .tile.target{box-shadow:inset 0 -3px #ffdf80;background-color:#83713967}
+.screen-battle .tile.hit-target,.screen-battle .tile.move-target,.screen-battle .tile.skill-target{box-shadow:inset 0 0 0 2px #9cefff;background-color:#4497a975}
+.screen-battle .tile.drop-hover{filter:brightness(1.65)}
+.screen-battle .hero-token{width:120%;height:175%;bottom:8%}
+.screen-battle .tile-counter,.enemy-clock{clip-path:none;background:none;text-shadow:0 1px 4px #000}
+.screen-battle .tile-counter{top:0;right:0}
+.screen-battle .enemy-pill,.battle-vitals{
+  border:0;border-radius:0;box-shadow:none;background:none;
+  text-shadow:0 1px 5px #000,0 1px 8px #000;
+}
+.battle-vitals{flex-wrap:wrap;padding:0}
+.battle-vitals .hp-track{border:0}
+.battle-bottom-hud{background:none;border:0;box-shadow:none}
+.battle-hud-buttons button,.battle-piles button{
+  border:0;background:none;box-shadow:none;text-shadow:0 1px 5px #000;
+}
+.battle-piles b{border:0;background:#182437}
+.end-turn-button{border:0;box-shadow:none;background:#265e76}
+.battle-log-popover{border:0}
+.screen-battle .battle-bottom-hud .hand{justify-content:safe center;margin:0;padding-top:5px;height:184px}
+.screen-battle :is(.battle-hud-buttons button,.battle-piles button,.end-turn-button,.tile):focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:700px){
+  .screen-battle .battle-layout{grid-template-rows:minmax(360px,1fr) auto}
+  .screen-battle .battle-layout>.battlefield{padding:88px 8px 4px}
+  .battle-top-hud{gap:8px;left:8px;right:8px}
+  .screen-battle .battle-grid{margin-top:17px;gap:2px}
+  .screen-battle .tile{aspect-ratio:1.45}
+  .screen-battle .hero-token{height:145%}
+  .screen-battle .battle-bottom-hud .hand{justify-content:flex-start}
+}
+/* Card face and HP markers follow the positions used during play. */
+.card.type-attack{--kind-color:#ffad80}
+.card.type-skill{--kind-color:#93dcff}
+.card.type-power{--kind-color:#d4acf9}
+.card:has(.card-compass),.screen-battle .hand .battle-card .card:has(.card-compass){
+  display:grid;grid-template-rows:36px 60px auto 1fr;align-content:start;gap:3px;
+  padding:4px 6px 6px;text-align:center;background:#111c32;
+  border:1px solid var(--kind-color);border-radius:8px;box-shadow:0 3px 8px #0009;
+}
+.card .card-compass{
+  position:absolute;z-index:2;top:3px;left:3px;
+  display:grid;grid-template:8px 18px 8px / 9px 20px 9px;
+  align-items:center;justify-items:center;color:#baf9ff;
+}
+.card .card-compass .cost,.screen-battle .hand .battle-card .card .card-compass .cost{
+  grid-area:2/2;position:static;clip-path:none;margin:0;width:20px;height:19px;
+  border:1px solid #a6e0ff;border-radius:5px;background:#215165;
+  box-shadow:none;color:#fff;font-size:13px;line-height:17px;
+}
+.card-compass .move-arrow{font:800 11px/1 system-ui;text-shadow:0 0 4px #47cfff}
+.move-up{grid-area:1/2}.move-down{grid-area:3/2}.move-left{grid-area:2/1}.move-right{grid-area:2/3}
+.card:has(.card-compass) h3,.screen-battle .hand .battle-card .card:has(.card-compass) h3{
+  grid-row:1;align-self:center;margin:0 0 0 36px;padding:0 2px;
+  background:none;border:0;color:#edf9ff;line-height:1.15;font-size:11px;
+}
+.card:has(.card-compass) .card-art,.screen-battle .hand .battle-card .card:has(.card-compass) .card-art{
+  grid-row:2;display:block;width:100%;height:100%;margin:0;
+  border:0;border-radius:4px;
+}
+.card-type{grid-row:3;justify-self:center;color:var(--kind-color);font-size:10px;font-weight:800}
+.card:has(.card-compass) p,.screen-battle .hand .battle-card .card:has(.card-compass) p{
+  grid-row:4;margin:0;padding:0;color:#dfebf9;font-size:10px;line-height:1.2;
+}
+.combat-hp{
+  position:absolute;z-index:3;left:50%;bottom:3%;translate:-50% 0;
+  width:min(80%,92px);height:13px;display:grid;place-items:center;overflow:hidden;
+  border-radius:3px;background:#101a29;color:#fff;pointer-events:none;
+  font:800 10px/1 system-ui;text-shadow:0 1px 3px #000;
+}
+.combat-hp-fill{position:absolute;inset:0 auto 0 0;background:#23796b}
+.combat-hp-enemy .combat-hp-fill{background:#a23559}
+.combat-hp-value{position:relative}
+.screen-battle .hero-token{bottom:20%}
+.enemy-character{display:inline-block;translate:0 -10%}
+@media(max-width:700px){
+  .combat-hp{width:92%;font-size:8px;height:10px;bottom:2%}
+  .screen-battle .hero-token{bottom:20%}
+}
