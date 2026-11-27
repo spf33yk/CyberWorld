@@ -1,0 +1,236 @@
+[
+  {
+    "pass": true,
+    "id": "card-select",
+    "file": "card-select.wav",
+    "format": "wav",
+    "masterSha256": "3040249c0778fa09ab25032084d5f0a759919fa6233fdd49c6ea2cca135f33a3",
+    "sha256": "3040249c0778fa09ab25032084d5f0a759919fa6233fdd49c6ea2cca135f33a3",
+    "variants": 4,
+    "credits": [
+      {
+        "title": "A paper bag filled with tea 1",
+        "author": "fthgurdy",
+        "url": "https://freesound.org/people/fthgurdy/sounds/377634/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      },
+      {
+        "title": "SWITCH BUTTON PRESSING.wav",
+        "author": "EricsSoundschmiede",
+        "url": "https://freesound.org/people/EricsSoundschmiede/sounds/457411/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      }
+    ]
+  },
+  {
+    "pass": true,
+    "id": "card-draw",
+    "file": "card-draw.wav",
+    "format": "wav",
+    "masterSha256": "206c4d264dd0ae8321719478f7dfedce27d27bd5c36fa950ea1252208df1bf87",
+    "sha256": "206c4d264dd0ae8321719478f7dfedce27d27bd5c36fa950ea1252208df1bf87",
+    "variants": 4,
+    "credits": [
+      {
+        "title": "Page Flip",
+        "author": "qubodup",
+        "url": "https://freesound.org/people/qubodup/sounds/442858/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      }
+    ]
+  },
+  {
+    "pass": true,
+    "id": "turn-end",
+    "file": "turn-end.wav",
+    "format": "wav",
+    "masterSha256": "c4d3611eb02591cd6f257e6d170cbb1392a02230e6a930d07c504e094b84ef46",
+    "sha256": "c4d3611eb02591cd6f257e6d170cbb1392a02230e6a930d07c504e094b84ef46",
+    "variants": 4,
+    "credits": [
+      {
+        "title": "Page Flip",
+        "author": "qubodup",
+        "url": "https://freesound.org/people/qubodup/sounds/442858/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      },
+      {
+        "title": "SWITCH BUTTON PRESSING.wav",
+        "author": "EricsSoundschmiede",
+        "url": "https://freesound.org/people/EricsSoundschmiede/sounds/457411/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      }
+    ]
+  },
+  {
+    "pass": true,
+    "id": "move",
+    "file": "move.wav",
+    "format": "wav",
+    "isolation": "isolated",
+    "masterSha256": "fa7fc8ff119ea85e7368e7e06af54cff976f7c0039e51912c39c39abab447a51",
+    "sha256": "fa7fc8ff119ea85e7368e7e06af54cff976f7c0039e51912c39c39abab447a51",
+    "variants": 4,
+    "credits": []
+  },
+  {
+    "pass": true,
+    "id": "attack",
+    "file": "attack.wav",
+    "format": "wav",
+    "masterSha256": "649677d549b99a031114ee754957192047626f1cce3409e62f3b8d3072d8d6b6",
+    "sha256": "649677d549b99a031114ee754957192047626f1cce3409e62f3b8d3072d8d6b6",
+    "variants": 4,
+    "credits": [
+      {
+        "title": "Metal Hit Clang",
+        "author": "dslrguide",
+        "url": "https://freesound.org/people/dslrguide/sounds/321481/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      }
+    ]
+  },
+  {
+    "pass": true,
+    "id": "guard",
+    "file": "guard.wav",
+    "format": "wav",
+    "isolation": "isolated",
+    "masterSha256": "734e82af2b5e4083f714f13308d30dd6198693aeedaf68556ed3b6dc35f32d41",
+    "sha256": "734e82af2b5e4083f714f13308d30dd6198693aeedaf68556ed3b6dc35f32d41",
+    "variants": 4,
+    "credits": [
+      {
+        "title": "Car peels off",
+        "author": "therisingorder",
+        "url": "https://freesound.org/people/therisingorder/sounds/271337/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      },
+      {
+        "title": "Wooden Chest Lid Latches Open.wav",
+        "author": "The_Frisbee_of_Peace",
+        "url": "https://freesound.org/people/The_Frisbee_of_Peace/sounds/573653/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      }
+    ]
+  },
+  {
+    "pass": true,
+    "id": "hurt",
+    "file": "hurt.wav",
+    "format": "wav",
+    "masterSha256": "92e08ecfda7c22074f0304f9be7fdb24e9987ed63f50cf53b5e8b8f914f71d14",
+    "sha256": "92e08ecfda7c22074f0304f9be7fdb24e9987ed63f50cf53b5e8b8f914f71d14",
+    "variants": 4,
+    "credits": []
+  },
+  {
+    "pass": true,
+    "id": "heal",
+    "file": "heal.wav",
+    "format": "wav",
+    "masterSha256": "6fda0c739029cc271c964c499030be8c756730aa6bc9dc3aa9427167e74df2ec",
+    "sha256": "6fda0c739029cc271c964c499030be8c756730aa6bc9dc3aa9427167e74df2ec",
+    "variants": 4,
+    "credits": []
+  },
+  {
+    "pass": true,
+    "id": "ui-confirm",
+    "file": "ui-confirm.wav",
+    "format": "wav",
+    "isolation": "isolated",
+    "masterSha256": "4317cd48f446c5607f4311d38ed5f2271cdd7d4a65119b458a983b75f057b70d",
+    "sha256": "4317cd48f446c5607f4311d38ed5f2271cdd7d4a65119b458a983b75f057b70d",
+    "variants": 4,
+    "credits": []
+  },
+  {
+    "pass": true,
+    "id": "ui-error",
+    "file": "ui-error.wav",
+    "format": "wav",
+    "masterSha256": "2e20e9d900825d34d9a833efd137d569cb4ebc4d83fe671a7f12dad94d96388c",
+    "sha256": "2e20e9d900825d34d9a833efd137d569cb4ebc4d83fe671a7f12dad94d96388c",
+    "variants": 4,
+    "credits": []
+  },
+  {
+    "pass": true,
+    "id": "reward",
+    "file": "reward.wav",
+    "format": "wav",
+    "masterSha256": "aac8e8dfd8dfb506ff15c8035d03658109df84c582edea252323fe207e136d54",
+    "sha256": "aac8e8dfd8dfb506ff15c8035d03658109df84c582edea252323fe207e136d54",
+    "variants": 4,
+    "credits": []
+  },
+  {
+    "pass": true,
+    "id": "victory",
+    "file": "victory.wav",
+    "format": "wav",
+    "masterSha256": "0a673a56f8ed9dc4cc38e29624e9e1dc1c4768977e1ab0dab16af9cba7c5d0b4",
+    "sha256": "0a673a56f8ed9dc4cc38e29624e9e1dc1c4768977e1ab0dab16af9cba7c5d0b4",
+    "variants": 4,
+    "credits": [
+      {
+        "title": "A paper bag filled with tea 1",
+        "author": "fthgurdy",
+        "url": "https://freesound.org/people/fthgurdy/sounds/377634/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      },
+      {
+        "title": "Page Flip",
+        "author": "qubodup",
+        "url": "https://freesound.org/people/qubodup/sounds/442858/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      },
+      {
+        "title": "SWITCH BUTTON PRESSING.wav",
+        "author": "EricsSoundschmiede",
+        "url": "https://freesound.org/people/EricsSoundschmiede/sounds/457411/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      }
+    ]
+  },
+  {
+    "pass": true,
+    "id": "defeat",
+    "file": "defeat.wav",
+    "format": "wav",
+    "masterSha256": "3265b7e33808b08e980f60c5aeda3140890e88720a8b2ff689ec1a16648fbf5b",
+    "sha256": "3265b7e33808b08e980f60c5aeda3140890e88720a8b2ff689ec1a16648fbf5b",
+    "variants": 4,
+    "credits": []
+  },
+  {
+    "pass": true,
+    "id": "deploy",
+    "file": "deploy.wav",
+    "format": "wav",
+    "masterSha256": "2683179fd1041ad3614ef46c4224eb7affe2029d3bfc5488923543c260b9bc75",
+    "sha256": "2683179fd1041ad3614ef46c4224eb7affe2029d3bfc5488923543c260b9bc75",
+    "variants": 4,
+    "credits": [
+      {
+        "title": "Old SLR film camera film advance lever and shutter button click",
+        "author": "khenshom",
+        "url": "https://freesound.org/people/khenshom/sounds/516486/",
+        "license": "CC0-1.0",
+        "verifiedOn": "2026-11-21"
+      }
+    ]
+  }
+]

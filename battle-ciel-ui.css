@@ -1,0 +1,62 @@
+/* Original cyber battlefield UI informed by the linked battle-system reference. */
+.card-art{background-image:url('assets/card-spell-atlas.png')!important;background-size:300% 200%!important;background-position:50% 100%;font-size:0!important}
+.card-fire .card-art{background-position:0 0}.card-water .card-art{background-position:50% 0}.card-bolt .card-art{background-position:100% 0}.card-wood .card-art{background-position:0 100%}.role-防御 .card-art{background-position:100% 100%}
+.screen-battle{background:radial-gradient(circle at 48% 36%,#102c58,#081327 68%,#06101b);padding:8px 12px}
+.screen-battle .battle-layout{grid-template-rows:minmax(320px,1fr) 190px;min-height:calc(100vh - 138px)}
+.screen-battle .battlefield{border:2px solid #54bdf2;background:linear-gradient(90deg,#001c3d88,#020e2b88 47%,#2511378a),url('assets/battle-cyberspace.png') center / cover no-repeat;box-shadow:inset 0 0 0 2px #0e3368,0 0 22px #1989d06b;overflow:hidden}
+.screen-battle .battlefield::before{background:repeating-linear-gradient(60deg,transparent 0 58px,#3e9cde20 59px 61px,transparent 62px 119px),repeating-linear-gradient(120deg,transparent 0 58px,#3e9cde20 59px 61px,transparent 62px 119px);opacity:.5;mask-image:none}
+.screen-battle .battlefield::after{background:linear-gradient(transparent,#07173788),repeating-linear-gradient(90deg,#238eda30 0 2px,transparent 2px 80px)}
+.screen-battle .battle-layout>.panel:first-child,.screen-battle .battle-layout>.panel:nth-child(3){background:linear-gradient(#102c53de,#081933ed);border:2px solid #3e98ca;box-shadow:inset 0 0 15px #146ec344,0 0 15px #0009;color:#dcf5ff}
+.screen-battle .battle-layout>.panel h2{color:#b6e9ff;border-bottom-color:#3c92c6}
+.screen-battle .field-title{font-family:system-ui,"Yu Gothic",sans-serif;color:#b1eaff;text-shadow:0 0 12px #53d3ff;font-size:14px}
+.screen-battle .battle-grid{max-width:600px;margin:2px auto 4px;transform:perspective(800px) rotateX(17deg);gap:4px}
+.screen-battle .tile{aspect-ratio:1.35;border:2px solid #50c7ff;border-radius:0;background:linear-gradient(145deg,#164b79c9,#08274bdf);box-shadow:inset 0 0 0 2px #3275ac7a,0 8px 0 #06315e,0 12px 9px #000b;color:#c7f6ff;transition:filter .12s,transform .12s}
+.screen-battle .tile.enemy-side{border-color:#ff73a2;background:linear-gradient(145deg,#802953dc,#421333e6);box-shadow:inset 0 0 0 2px #ce50807d,0 8px 0 #481638,0 12px 9px #000b}
+.screen-battle .tile.danger{background:repeating-linear-gradient(45deg,#e7863bdc 0 10px,#612638e8 10px 20px);border-color:#ffc35f;box-shadow:inset 0 0 0 2px #fff0a7,0 8px 0 #562935,0 12px 9px #000b}
+.screen-battle .tile.target{border-color:#f7e389;filter:brightness(1.3)}
+.screen-battle .tile.hit-target{border-color:#8dfbfc;box-shadow:inset 0 0 0 4px #aeffff,0 8px 0 #196779,0 12px 9px #000b}
+.screen-battle .tile.move-target{border-color:#a7fff8;box-shadow:inset 0 0 0 4px #7dfff7,0 8px 0 #176d83,0 12px 9px #000b;animation:move-glow 1.2s ease-in-out infinite}
+.screen-battle .tile.player-tile{outline:3px solid #a5fbff;outline-offset:-5px;background:radial-gradient(circle,#51cfedb8,#134d76d6 75%);font-size:34px}
+.screen-battle .tile small{color:#b7d5ee}.tile-counter{position:absolute;right:-8px;top:-12px;z-index:4;width:25px;height:25px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#1c1334;color:#ffe686;font:bold 13px system-ui;text-shadow:0 1px #000}
+@keyframes move-glow{50%{filter:brightness(1.4)}}
+.screen-battle .enemy-pill{border:1px solid #76b5f1;border-radius:5px;background:#09234adb;box-shadow:0 0 13px #42b7fa6b;color:#ebf8ff;font-size:11px;padding:4px 7px}
+.enemy-clock{display:inline-grid;place-items:center;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#110b26;color:#fff4a5;width:28px;height:28px;margin-right:5px;font-size:13px;font-weight:900}
+.screen-battle .status{color:#ffe081}.screen-battle .battle-note{color:#d9f2ff;text-shadow:0 1px 4px #000;font-size:12px;min-height:32px}
+.energy-diamond{display:flex;align-items:center;justify-content:center;gap:8px;font-size:25px;font-weight:900;color:#84ecff;text-shadow:0 0 14px #4de5ff;margin:8px 0}.energy-diamond strong{font-size:20px;color:#e8fbff}
+.screen-battle .hp-track{border-color:#73cde9}.screen-battle .counter{color:#c9efff}.screen-battle .counter b{color:#fff}.screen-battle .mini{color:#a9cce8}
+.screen-battle .hand{background:linear-gradient(#07152fe8,#080e22);border-top:2px solid #4cbaff;box-shadow:0 -10px 26px #000b;align-items:flex-end;gap:0;min-height:190px;padding:5px 20px 4px}
+.battle-card{position:relative;display:flex;flex-direction:column;align-items:stretch;flex:0 0 142px;margin-left:-9px;z-index:1}.battle-card:first-child{margin-left:0}.battle-card:hover{z-index:4}.battle-card.move-armed{z-index:5;filter:drop-shadow(0 0 10px #80fff9)}
+.screen-battle .hand .battle-card .card{margin:0;width:100%;height:172px;min-height:172px;flex:none;background:linear-gradient(150deg,#8bc9ee,#22578f 5%,#111a43 10%,#171735 88%,#7b80c1 98%);border:2px solid #81c9ff;box-shadow:inset 0 0 0 2px #244773,0 5px 10px #000b;touch-action:none;user-select:none;cursor:grab}
+.screen-battle .hand .battle-card .card-fire{border-color:#ffad6d}.screen-battle .hand .battle-card .card-water{border-color:#7bd6fa}.screen-battle .hand .battle-card .card-bolt{border-color:#fae487}.screen-battle .hand .battle-card .card-wood{border-color:#9ce99d}
+.screen-battle .hand .battle-card .card:hover{transform:translateY(-4px) scale(1.03)}
+.screen-battle .hand .battle-card .card .cost{background:linear-gradient(#18122b,#51204a);border-color:#ffb4e9;border-radius:4px;width:29px;height:29px;line-height:25px;left:8px;top:7px;font-size:15px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.screen-battle .hand .battle-card .card .tag{color:#c4e8ff}.screen-battle .hand .battle-card .card-art{background-image:url('assets/card-spell-atlas.png');background-size:300% 200%;background-position:50% 100%;border-color:#4fb5e2;height:76px;font-size:0}.screen-battle .hand .card-fire .card-art{background-position:0 0}.screen-battle .hand .card-water .card-art{background-position:50% 0}.screen-battle .hand .card-bolt .card-art{background-position:100% 0}.screen-battle .hand .card-wood .card-art{background-position:0 100%}.screen-battle .hand .role-防御 .card-art{background-position:100% 100%}.screen-battle .hand .battle-card .card h3{background:linear-gradient(#174d88,#0c2c59);border-color:#69bdf2;color:#e4f7ff}.screen-battle .hand .battle-card .card p{color:#d4eeff}
+.card-directions{position:absolute;right:5px;bottom:4px;font-size:12px;color:#9cf7ee;font-weight:900;letter-spacing:1px}
+.screen-battle .tile.skill-target{box-shadow:inset 0 0 0 5px #fff1a1,0 8px 0 #715425,0 12px 9px #000b}.screen-battle .tile.drop-hover{transform:translateY(-5px);filter:brightness(1.6)}.battle-card.move-armed .card{border-color:#fff0a8!important;transform:translateY(-7px)}.battle-card .card.drag-source{opacity:.35}.drag-ghost{position:fixed!important;z-index:1000!important;width:142px!important;height:172px!important;margin:0!important;pointer-events:none!important;transform:translate(-50%,-65%) rotate(-4deg)!important;box-shadow:0 18px 30px #000b,0 0 18px #8df7ff!important;cursor:grabbing}
+@media(max-width:1120px){.screen-battle .battle-layout{grid-template-rows:auto auto 190px;min-height:0}}
+@media(max-width:700px){.screen-battle .battle-layout{display:flex;flex-direction:column}.screen-battle .battlefield{min-height:340px}.screen-battle .battle-grid{gap:2px}.screen-battle .tile{font-size:19px}.screen-battle .hand{min-height:210px}.battle-card{flex-basis:138px}.tile-counter{width:19px;height:19px;font-size:10px;right:-5px;top:-8px}}
+/* Battle controls follow the reference composition: vitals at upper left, utility at upper right,
+   energy at lower left, hand in the middle, and turn/piles at lower right. */
+.screen-battle .battle-layout{display:grid;grid-template-columns:1fr;grid-template-rows:390px 190px;gap:8px;height:588px;min-height:0}
+.screen-battle .battlefield{grid-column:1;grid-row:1;width:100%;height:390px;min-height:390px;padding:52px 24px 8px;justify-content:flex-start}
+.screen-battle .battle-layout>.battlefield{align-self:stretch;margin:0}
+.screen-battle .battle-grid{max-width:560px}
+.battle-top-hud{position:absolute;z-index:6;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.battle-top-hud>*{pointer-events:auto}
+.battle-vitals{display:flex;align-items:center;gap:8px;padding:5px 9px;border:1px solid #62d7f9;border-radius:5px;background:#061a35d9;color:#d6f7ff;font-size:12px;font-weight:800;box-shadow:0 0 12px #158edb70}
+.battle-vitals b{color:#fff}.battle-vitals .hp-track{width:130px;height:10px;border:1px solid #84d8ff}
+.battle-hud-buttons{display:flex;gap:6px}
+.battle-hud-buttons button,.battle-piles button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #4ae4ff;border-radius:5px;background:linear-gradient(145deg,#1c509b,#132442 60%,#32184f);color:#edfcff;box-shadow:inset 0 0 0 2px #f756da6b,0 0 10px #32befe8a;font-size:18px;font-weight:900}
+.battle-hud-buttons button{width:43px;height:42px}.battle-hud-buttons button:hover,.battle-piles button:hover{filter:brightness(1.35)}
+.battle-hud-buttons small,.battle-piles small{font-size:8px;line-height:1;color:#b4e9ff}
+.battle-log-popover{position:absolute;z-index:7;right:14px;top:58px;width:min(300px,85vw);max-height:270px;overflow:auto;padding:12px;background:#071a35f2;border:2px solid #48bbec;border-radius:7px;box-shadow:0 12px 30px #000b}
+.battle-log-popover[hidden]{display:none}.battle-log-popover h2{margin:0 0 6px;font-size:13px;color:#c5edff}.battle-log-popover .log{max-height:220px;color:#dcefff}
+.screen-battle .field-header{margin:4px 0 0}.screen-battle .enemy-line{margin:3px 0}.screen-battle .battle-note{min-height:24px}
+.battle-bottom-hud{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,8fr) minmax(120px,1fr);align-items:end;gap:7px;min-width:0;background:linear-gradient(#07152fe8,#080e22);border-top:2px solid #4cbaff;box-shadow:0 -10px 26px #000b;padding:8px 12px}
+.battle-resources{align-self:end;justify-self:center;text-align:center;margin-bottom:23px;color:#bde9ff;font-size:11px;white-space:nowrap}.battle-resources .energy-diamond{margin:0 0 4px;font-size:27px}.battle-resources .energy-diamond strong{font-size:20px}
+.screen-battle .battle-bottom-hud .hand{grid-column:2;grid-row:1;min-height:0;height:176px;padding:0 4px 2px;background:none;border:0;box-shadow:none;overflow-x:auto;justify-content:center}
+.battle-turn-controls{align-self:end;display:grid;justify-items:center;gap:11px;margin-bottom:15px}
+.end-turn-button{width:120px;min-height:45px;border:2px solid #ff8fcb;border-radius:7px;background:linear-gradient(135deg,#a62979,#4e1b74);color:white;font-size:13px;font-weight:900;box-shadow:inset 0 0 0 2px #f9baf477,0 0 16px #e429aa77}.end-turn-button:hover{filter:brightness(1.25)}.end-turn-button span{font-size:18px}
+.battle-piles{display:flex;gap:7px}.battle-piles button{width:49px;height:48px;font-size:16px}.battle-piles b{font-size:11px;position:absolute;top:-8px;right:-5px;color:#ffe3fa;background:#291245;border:1px solid #f7a5e7;border-radius:50%;min-width:17px;line-height:15px}
+@media(max-width:900px){.battle-bottom-hud{grid-template-columns:85px minmax(0,1fr) 100px;padding:8px 5px}.end-turn-button{width:98px}.battle-piles button{width:43px}.battle-resources{font-size:9px}.battle-resources .energy-diamond{font-size:20px}}
+@media(max-width:700px){.screen-battle .battle-layout{display:grid;grid-template-rows:minmax(345px,auto) 210px;height:auto}.screen-battle .battlefield{height:auto;min-height:345px;padding:59px 7px 10px}.battle-vitals{font-size:10px;gap:4px}.battle-vitals .hp-track{width:55px}.battle-hud-buttons button{width:34px;height:36px;font-size:15px}.battle-bottom-hud{grid-template-columns:60px minmax(0,1fr) 75px;gap:2px}.screen-battle .battle-bottom-hud .hand{height:190px;justify-content:flex-start}.battle-card{flex-basis:130px}.battle-resources .energy-diamond strong{font-size:13px}.battle-turn-controls{gap:8px;margin-bottom:10px}.end-turn-button{width:73px;min-height:43px;font-size:10px}.battle-piles{gap:2px}.battle-piles button{width:35px;height:38px;font-size:12px}.battle-piles small{font-size:7px}}

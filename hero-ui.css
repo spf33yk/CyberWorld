@@ -1,0 +1,36 @@
+.hero-select{max-width:960px;margin:18px auto;padding:16px}
+.hero-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.hero-option{overflow:hidden;display:grid;gap:7px;text-align:left;background:#0b1c33;color:#ecf6ff;border:1px solid #4786ae;border-radius:10px;padding:0 0 14px;cursor:pointer}
+.hero-option:hover,.hero-option:focus-visible{border-color:#85e6ff;box-shadow:0 0 18px #58cbff55}
+.hero-option img{width:100%;aspect-ratio:1;object-fit:cover}
+.hero-option b,.hero-option small{margin:0 14px}
+.hero-option b{font-size:1.2rem}
+.hero-option small{color:#bad5eb}
+.hero-token{position:absolute;pointer-events:none;left:50%;bottom:10%;width:90%;height:120%;translate:-50% 0;z-index:2;filter:hue-rotate(var(--hero-hue,0deg))}
+.hero-token img{width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;transform-origin:center bottom;animation:hero-idle 2s ease-in-out infinite}
+.hero-token[data-motion="sword"] img{animation:hero-slash .36s ease-out both}
+.hero-token[data-motion="gun"] img{animation:hero-shot .32s ease-out both}
+.hero-token[data-motion="reload"] img{animation:hero-reload .38s ease-out both}
+.hero-token[data-motion="shield"] img{animation:hero-guard .4s ease-out both}
+.hero-token[data-motion="mech"] img{animation:hero-build .44s ease-out both}
+.hero-token[data-motion="move"] img{animation:hero-move .28s ease-out both}
+.hero-token[data-motion="hurt"] img{animation:hero-hurt .34s ease-out both}
+.hero-device{display:block;margin:auto;width:60%;height:72%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.hero-token[data-motion="bug"] img{animation:hero-glitch .38s steps(4) both}
+.hero-token[data-motion="shadow"] img{animation:hero-phase .42s ease-out both}
+.hero-token[data-motion="gun"]::after{content:"";position:absolute;left:82%;top:31%;width:38%;height:5%;background:#d4ffff;box-shadow:0 0 10px #29eaff;animation:hero-packet .25s ease-out both}
+.hero-token[data-motion="shield"]::after,.hero-token[data-motion="mech"]::after{content:"";position:absolute;right:1%;bottom:9%;width:48%;height:17%;border:2px solid #9ffaff;border-radius:50%;box-shadow:0 0 9px #43cfff;animation:hero-ring .38s ease-out both}
+.card.hero-card .card-art{background-image:var(--hero-art)!important;background-size:cover!important;background-position:center!important}
+@keyframes hero-idle{50%{transform:scaleY(.975)}}
+@keyframes hero-slash{35%{transform:translateX(20%) skewX(-9deg);filter:drop-shadow(-10px 0 3px #27bdfd)}}
+@keyframes hero-shot{20%{transform:translateX(-9%) rotate(-6deg);filter:brightness(1.6)}}
+@keyframes hero-reload{40%{transform:rotate(8deg) translateY(3%);filter:brightness(1.35)}}
+@keyframes hero-guard{25%{transform:translateX(8%);filter:drop-shadow(0 0 9px #72ddff) brightness(1.45)}}
+@keyframes hero-build{40%{transform:translateY(-6%);filter:drop-shadow(0 0 7px #55ffee)}}
+@keyframes hero-move{from{opacity:.25;transform:translateX(var(--move-x,0%)) translateY(var(--move-y,0%))}to{opacity:1;transform:none}}
+@keyframes hero-hurt{25%,65%{transform:translateX(-6%);filter:brightness(1.85) saturate(.4)}}
+@keyframes hero-glitch{25%,75%{transform:translateX(-5%) skewX(9deg);filter:hue-rotate(48deg) brightness(1.4)}50%{transform:translateX(5%)}}
+@keyframes hero-phase{from{opacity:.15;transform:translateX(-16%)}60%{opacity:.65}to{opacity:1}}
+@keyframes hero-packet{to{transform:translateX(170%);opacity:0}}
+@keyframes hero-ring{to{transform:scale(1.75);opacity:0}}
+@media(prefers-reduced-motion:reduce){.hero-token img{animation-duration:.001s!important}.hero-token::after{display:none}}
