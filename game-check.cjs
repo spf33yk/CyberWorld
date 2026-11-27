@@ -9,6 +9,15 @@ const run=code=>vm.runInContext(code,ctx);
 run('newRun()');
 assert.equal(run('state.screen'),'map');
 assert.equal(run('state.deck.length'),12);
+for(const hero of ['male','female']){
+  run(`newRun('${hero}')`);
+  assert.equal(run("state.deck.filter(c=>c.id==='strike').length"),5);
+  assert.equal(run("state.deck.filter(c=>c.id==='defend').length"),4);
+  assert(run('HEROES[state.hero].starter.every(id=>state.deck.filter(c=>c.id===id).length===1)'));
+  assert(run('randomCards(99).every(id=>cardBelongsTo(id,state.hero))'));
+}
+assert.equal(run("Object.keys(CARD).filter(id=>cardBelongsTo(id,'male')&&cardBelongsTo(id,'female')).join(',')"),'strike,defend');
+run('newRun()');
 run('enterNode(0,1)');
 assert.equal(run('state.screen'),'battle');
 assert.equal((get('battleGrid').innerHTML.match(/data-cell=/g)||[]).length,18);
