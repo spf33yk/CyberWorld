@@ -344,10 +344,6 @@ function renderTitle(){
        ${hasSave?'<button class="ghost" data-action="continue">続きから</button>':''}
      </div>
    </div>
-   <div class="launch-title-art" aria-hidden="true">
-     <img src="assets/heroes/select-male.png" alt="">
-     <img src="assets/heroes/select-female.png" alt="">
-   </div>
  </section>`;
 }
 function mapHTML(preview=false){

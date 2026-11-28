@@ -7,13 +7,15 @@ main:is(.screen-title,.screen-hero) {
 body:has(main:is(.screen-title,.screen-hero)) > .topbar,
 body:has(main:is(.screen-title,.screen-hero)) > #relicTray { display: none; }
 main:is(.screen-title,.screen-hero) { min-height: 100svh; }
-.launch-title { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+main.screen-title {
+  background: linear-gradient(90deg, #050b19a8, transparent 68%),
+    url('assets/title-rift.png') 72% center / cover no-repeat #050b19;
+}
+.launch-title { width: 100%; }
 .launch-copy { position: relative; z-index: 1; }
 .launch-copy h1 { font: 900 clamp(3rem, 7vw, 6rem)/.95 system-ui, sans-serif; letter-spacing: -.075em; margin: 0; }
 .launch-copy h1 span { color: #70f3ea; }
 .launch-copy p { color: #bcd5e5; margin: 22px 0 30px; }
-.launch-title-art { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: center; }
-.launch-title-art img { width: 100%; height: min(58vh, 540px); object-fit: contain; filter: drop-shadow(0 12px 24px #000a); }
 .launch-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .launch-actions button { min-height: 46px; padding: 9px 18px; }
 .launch-actions .launch-primary { background: #80f5eb; border: 1px solid #b4fff9; color: #06191f; text-shadow: none; }
@@ -34,9 +36,12 @@ main:is(.screen-title,.screen-hero) { min-height: 100svh; }
 .launch-starters > span > span { background: #213650; border-radius: 4px; padding: 3px 6px; }
 .launch-select .launch-actions { justify-content: space-between; margin-top: 20px; }
 @media (max-width: 640px) {
-  .launch-title { grid-template-columns: 1fr; }
-  .launch-title-art { grid-row: 1; }
-  .launch-title-art img { height: min(35vh, 260px); }
+  main.screen-title {
+    align-items: end;
+    padding-bottom: max(36px, env(safe-area-inset-bottom));
+    background-image: linear-gradient(0deg, #050b19 3%, #050b19e8 19%, transparent 65%),
+      url('assets/title-rift.png');
+  }
   .launch-select fieldset { gap: 8px; }
   .launch-profile { padding: 8px; }
   .launch-choice img { height: clamp(95px, 25svh, 220px); }
