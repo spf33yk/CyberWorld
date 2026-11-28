@@ -27,7 +27,7 @@ const ADV={fire:'wood',wood:'bolt',bolt:'water',water:'fire'};
 const CARD={
  strike:{name:'ストライク',el:'neutral',role:'攻撃',cost:1,damage:6,pattern:'line3',text:'前方3マスの直線に6ダメージ。'},
  defend:{name:'防御',el:'neutral',role:'防御',cost:1,guard:7,text:'ガードを7得る。'},
- barrier:{hero:'female',art:'assets/cards/barrier.webp',name:'バリアコード',el:'water',role:'防御',cost:1,family:'shield',guard:7,text:'ガードを7得る。'},
+ barrier:{hero:'female',art:'assets/cards/barrier.webp',name:'バリア',el:'water',role:'防御',cost:1,family:'shield',guard:7,text:'ガードを7得る。'},
 };
 
 const HEROES={
@@ -44,24 +44,24 @@ const HERO_STYLES={
  shadow:{name:'シャドースタイル',effect:'自陣内をカード消費なしで移動。2コスト以上のカードのみ使用可'}
 };
 Object.assign(CARD,{
- twin_cut:{hero:'male',family:'sword',name:'ツインカット',el:'neutral',role:'攻撃',cost:1,damage:5,pattern:'line3',text:'前方3マスに5ダメージ。ソードスタイルで追撃。'},
- packet_shot:{hero:'male',family:'gun',name:'パケットショット',el:'bolt',role:'攻撃',cost:1,damage:6,pattern:'line5',text:'前方5マスに6ダメージ。装填済みなら弾を1発消費し、威力+2（ガンでは+4）。'},
- quick_reload:{hero:'male',family:'gun',name:'クイックリロード',el:'neutral',role:'支援',cost:0,reload:true,draw:1,text:'弾を3発装填。カードを1枚引く。'},
- charge_wall:{hero:'female',family:'shield',name:'チャージウォール',el:'water',role:'防御',cost:1,guard:8,text:'ガードを8得る。シールドスタイルでは防いだダメージを蓄積。'},
- return_wave:{hero:'female',family:'shield',name:'リターンウェーブ',el:'bolt',role:'攻撃',cost:2,counter:true,damage:7,pattern:'wide',text:'前方3列に7ダメージ。蓄積を全消費して威力に加算。'},
- deploy_drone:{hero:'female',family:'mech',name:'セントリー展開',el:'neutral',role:'支援',cost:2,deploy:true,text:'選んだ自陣マスにドローンを設置。ターン終了時に同じ行へ射撃。'},
- quick_edge:{hero:'male',family:'sword',art:'assets/cards/quick_edge.webp',name:'瞬刃',el:'bolt',cost:0,role:'攻撃',damage:3,pattern:'line3',exhaust:true,text:'前方3マスに3ダメージ。使用後は廃棄。'},
- wave_edge:{hero:'male',family:'sword',art:'assets/cards/wave_edge.webp',name:'スプラッシュエッジ',el:'water',cost:1,role:'攻撃',damage:5,pattern:'cross',draw:1,text:'前方の十字範囲に5ダメージ。1枚引く。'},
- heat_edge:{hero:'male',family:'sword',art:'assets/cards/heat_edge.webp',name:'ヒートブレイク',el:'fire',cost:2,role:'攻撃',damage:13,pattern:'line3',text:'前方3マスに13ダメージ。強化で1コストになり、追撃可能。'},
- scatter_shot:{hero:'male',family:'gun',art:'assets/cards/scatter_shot.webp',name:'スキャッターショット',el:'neutral',cost:1,role:'攻撃',damage:4,pattern:'square2',text:'前方2×2マスに4ダメージ。装填射撃に対応。'},
- cover_reload:{hero:'male',family:'gun',art:'assets/cards/cover_reload.webp',name:'カバーリロード',el:'water',cost:1,role:'防御',guard:7,reload:true,text:'ガードを7得る。弾を3発装填。'},
- ignition_shot:{hero:'male',family:'gun',art:'assets/cards/ignition_shot.webp',name:'イグニッション弾',el:'fire',cost:2,role:'攻撃',damage:10,pattern:'line5',text:'前方5マスに10ダメージ。装填射撃に対応。'},
- capture_guard:{hero:'female',family:'shield',art:'assets/cards/capture_guard.webp',name:'蓄圧ガード',el:'neutral',cost:1,role:'防御',guard:5,charge:3,text:'ガードを5得る。蓄積+3。'},
- rebound:{hero:'female',family:'shield',art:'assets/cards/rebound.webp',name:'リバウンド',el:'bolt',cost:1,role:'攻撃',damage:4,counter:true,pattern:'line5',text:'前方5マスに4ダメージ。蓄積を全消費して威力に加算。'},
- fortress_guard:{hero:'female',family:'shield',art:'assets/cards/fortress_guard.webp',name:'フォートレスガード',el:'wood',cost:2,role:'防御',guard:15,text:'ガードを15得る。シールドスタイルでは防いだ分を蓄積。'},
- heavy_sentry:{hero:'female',family:'mech',art:'assets/cards/heavy_sentry.webp',name:'重砲セントリー',el:'fire',cost:3,role:'支援',deploy:'heavy',text:'自陣に砲台を設置。ターン終了時、同じ行への射撃威力が通常より+2。'},
+ twin_cut:{hero:'male',family:'sword',name:'ダブルスラッシュ',el:'neutral',role:'攻撃',cost:1,damage:5,pattern:'line3',text:'前方3マスに5ダメージ。ソードスタイルで追撃。'},
+ packet_shot:{hero:'male',family:'gun',name:'ライトニングショット',el:'bolt',role:'攻撃',cost:1,damage:6,pattern:'line5',text:'前方5マスに6ダメージ。装填済みなら弾を1発消費し、威力+2（ガンでは+4）。'},
+ quick_reload:{hero:'male',family:'gun',name:'リロード',el:'neutral',role:'支援',cost:0,reload:true,draw:1,text:'弾を3発装填。カードを1枚引く。'},
+ charge_wall:{hero:'female',family:'shield',name:'チャージシールド',el:'water',role:'防御',cost:1,guard:8,text:'ガードを8得る。シールドスタイルでは防いだダメージを蓄積。'},
+ return_wave:{hero:'female',family:'shield',name:'カウンターウェーブ',el:'bolt',role:'攻撃',cost:2,counter:true,damage:7,pattern:'wide',text:'前方3列に7ダメージ。蓄積を全消費して威力に加算。'},
+ deploy_drone:{hero:'female',family:'mech',name:'セントリー',el:'neutral',role:'支援',cost:2,deploy:true,text:'選んだ自陣マスにドローンを設置。ターン終了時に同じ行へ射撃。'},
+ quick_edge:{hero:'male',family:'sword',art:'assets/cards/quick_edge.webp',name:'クイックスラッシュ',el:'bolt',cost:0,role:'攻撃',damage:3,pattern:'line3',exhaust:true,text:'前方3マスに3ダメージ。使用後は廃棄。'},
+ wave_edge:{hero:'male',family:'sword',art:'assets/cards/wave_edge.webp',name:'ウェーブスラッシュ',el:'water',cost:1,role:'攻撃',damage:5,pattern:'cross',draw:1,text:'前方の十字範囲に5ダメージ。1枚引く。'},
+ heat_edge:{hero:'male',family:'sword',art:'assets/cards/heat_edge.webp',name:'フレイムソード',el:'fire',cost:2,role:'攻撃',damage:13,pattern:'line3',text:'前方3マスに13ダメージ。強化で1コストになり、追撃可能。'},
+ scatter_shot:{hero:'male',family:'gun',art:'assets/cards/scatter_shot.webp',name:'スプレッドショット',el:'neutral',cost:1,role:'攻撃',damage:4,pattern:'square2',text:'前方2×2マスに4ダメージ。装填射撃に対応。'},
+ cover_reload:{hero:'male',family:'gun',art:'assets/cards/cover_reload.webp',name:'ガードリロード',el:'water',cost:1,role:'防御',guard:7,reload:true,text:'ガードを7得る。弾を3発装填。'},
+ ignition_shot:{hero:'male',family:'gun',art:'assets/cards/ignition_shot.webp',name:'フレイムショット',el:'fire',cost:2,role:'攻撃',damage:10,pattern:'line5',text:'前方5マスに10ダメージ。装填射撃に対応。'},
+ capture_guard:{hero:'female',family:'shield',art:'assets/cards/capture_guard.webp',name:'チャージガード',el:'neutral',cost:1,role:'防御',guard:5,charge:3,text:'ガードを5得る。蓄積+3。'},
+ rebound:{hero:'female',family:'shield',art:'assets/cards/rebound.webp',name:'カウンターショット',el:'bolt',cost:1,role:'攻撃',damage:4,counter:true,pattern:'line5',text:'前方5マスに4ダメージ。蓄積を全消費して威力に加算。'},
+ fortress_guard:{hero:'female',family:'shield',art:'assets/cards/fortress_guard.webp',name:'ヘビーガード',el:'wood',cost:2,role:'防御',guard:15,text:'ガードを15得る。シールドスタイルでは防いだ分を蓄積。'},
+ heavy_sentry:{hero:'female',family:'mech',art:'assets/cards/heavy_sentry.webp',name:'ヘビーセントリー',el:'fire',cost:3,role:'支援',deploy:'heavy',text:'自陣に砲台を設置。ターン終了時、同じ行への射撃威力が通常より+2。'},
  ward_drone:{hero:'female',family:'mech',art:'assets/cards/ward_drone.webp',name:'ガードドローン',el:'water',cost:2,role:'支援',deploy:'ward',text:'自陣に設置。ターン終了時、同じ行にいると次ターンにガード4。'},
- overclock_drone:{hero:'female',family:'mech',art:'assets/cards/overclock_drone.webp',name:'メックオーバークロック',el:'bolt',cost:1,role:'支援',deviceBoost:3,text:'次のターン終了時、砲台の射撃威力+3。'}
+ overclock_drone:{hero:'female',family:'mech',art:'assets/cards/overclock_drone.webp',name:'ブーストチップ',el:'bolt',cost:1,role:'支援',deviceBoost:3,text:'次のターン終了時、砲台の射撃威力+3。'}
 });
 const heroId=()=>state?.hero||'male';
 const heroStyle=()=>specialStyle()?.kind==='bug'?'bug':specialStyle()?.kind==='shadow'?'shadow':state?.style?.form||'base';
