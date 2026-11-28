@@ -1,0 +1,63 @@
+.screen-battle .battle-grid .tile:has(.enemy-character){z-index:2}
+.hero-resource,.enemy-intent,.damage-preview,.move-preview{
+  position:absolute;z-index:5;pointer-events:none;font:800 12px/1.2 system-ui;white-space:nowrap;
+}
+.hero-resource{
+  left:50%;bottom:242%;translate:-50% 0;padding:4px 8px;
+  border:1px solid #5893ad;border-radius:5px;background:#09192aee;color:#e5f7ff;
+  box-shadow:0 2px 7px #0009;
+}
+.hero-resource.resource-charged{border-color:#7cf2ff;color:#8af1ff;box-shadow:0 0 8px #34adcf70}
+.enemy-intent{
+  top:4px;right:4px;display:flex;align-items:center;gap:5px;padding:2px 5px 2px 2px;
+  border:1px solid #e5a269;border-radius:4px;background:#301a2cee;color:#ffe3bd;
+  pointer-events:auto;
+}
+.enemy-intent b{min-width:16px;padding:2px;background:#693a39;border-radius:2px;color:#fff}
+.enemy-intent.intent-ready{border-color:#ff7252;box-shadow:0 0 9px #ff5828a0;animation:intent-pulse .95s ease-in-out infinite alternate}
+.enemy-guard{color:#8bebff}
+.damage-preview{left:50%;bottom:20%;translate:-50% 0;padding:3px 8px;background:#1d1314ee;color:#fff3b4;border:1px solid #ffe376;border-radius:4px}
+.damage-preview.lethal-preview{background:#8e2c36;color:white;border-color:#ffabab}
+.move-preview{
+  top:50%;left:50%;translate:-50% -50%;display:grid;place-items:center;
+  width:28px;height:28px;border:1px solid #b5faff;border-radius:50%;
+  background:#073544d9;color:#d7fcff;font-size:20px;box-shadow:0 0 12px #74e9ff91;
+}
+.screen-battle .battle-grid .tile.danger-ready::before{
+  background:repeating-linear-gradient(130deg,#ff784c8c 0 5px,transparent 5px 17px);
+  animation:intent-pulse .95s ease-in-out infinite alternate;
+}
+.battle-fx{pointer-events:none;position:absolute;z-index:7;inset:0;display:grid;place-items:center;color:#fff5cb;font:900 clamp(15px,2vw,28px)/1 system-ui;text-shadow:0 2px 4px #000,0 0 9px #f8ae44;animation:combat-pop .66s ease-out both}
+.battle-fx::before{content:"";position:absolute;inset:8%;border-radius:50%;opacity:0}
+.battle-fx:is(.fx-shot,.fx-impact,.fx-damage)::before{
+  background:radial-gradient(ellipse,#fff7cc 0%,#ffa75fbb 23%,transparent 65%);animation:impact-flash .30s ease-out both;
+}
+.battle-fx:is(.fx-slash,.fx-follow)::before{
+  inset:28% 7%;background:linear-gradient(transparent 40%,#dffeff 50%,#48caff 56%,transparent 66%);
+  rotate:-18deg;animation:impact-flash .27s ease-out both;
+}
+.battle-fx.fx-follow{animation-delay:.14s}.battle-fx.fx-follow::before{animation-delay:.14s;rotate:19deg}
+.battle-fx:is(.fx-reload,.fx-charge,.fx-guard,.fx-evade){color:#c7faff;text-shadow:0 2px 4px #000,0 0 8px #48e6ff;font-size:clamp(12px,1.4vw,19px)}
+.battle-fx:is(.fx-reload,.fx-charge,.fx-guard,.fx-arrival)::before{
+  border:2px solid #99f7ff;box-shadow:0 0 15px #36d8ff, inset 0 0 15px #36d8ff;
+  animation:combat-ring .38s ease-out both;
+}
+.battle-fx:is(.fx-burst,.fx-fade){animation:impact-flash .42s ease-out both}
+.battle-fx.fx-burst{background:linear-gradient(120deg,transparent,#ff744886,transparent);box-shadow:inset 0 0 15px #ff905e}
+.battle-fx.fx-fade{background:linear-gradient(90deg,transparent,#8af9ff7a,transparent)}
+@keyframes combat-pop{0%{opacity:0;transform:translateY(8%)}18%{opacity:1}72%{opacity:1}100%{opacity:0;transform:translateY(-35%)}}
+@keyframes impact-flash{0%{opacity:.9;scale:.65}100%{opacity:0;scale:1.2}}
+@keyframes combat-ring{0%{opacity:.9;scale:.55}100%{opacity:0;scale:1.2}}
+@keyframes intent-pulse{to{filter:brightness(1.38)}}
+@media(max-width:700px){
+  .hero-resource{bottom:221%;padding:2px 4px;font-size:9px}
+  .enemy-intent{font-size:8px;gap:2px;top:2px;right:2px;padding:1px 2px}
+  .enemy-intent b{min-width:10px;padding:1px}
+  .move-preview{width:20px;height:20px;font-size:15px}
+  .damage-preview{padding:1px 4px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .enemy-intent.intent-ready,.screen-battle .battle-grid .tile.danger-ready::before{animation:none}
+  .battle-fx,.battle-fx::before{animation:none!important}
+  .battle-fx{display:none}
+}

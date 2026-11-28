@@ -93,6 +93,23 @@ assert.equal(run('state.battle.wardGuard'),4);
 assert.equal(run('state.battle.deviceBoost'),0);
 assert.equal(run('state.formUsage.mech'),3);
 assert.equal(run("(()=>{const old={hero:'male',cardOwnership:1,deck:[{id:'pulse',up:1},{id:'repair',up:0}],reward:{cards:['pulse','spark','repair']}};migrateCardOwnership(old);return old.deck.map(c=>c.id+':'+c.up).join(',')+':'+new Set(old.reward.cards).size})()"),'strike:1,defend:0:3');
+run("newRun('male');state.lane=0;startBattle('fight')");
+assert.equal(run('state.battle.enemies[0].intent.mode'),'row');
+run("state.battle.enemies=[state.battle.enemies[0]];Object.assign(state.battle.enemies[0],{pos:4,hp:99,guard:4,countdown:4});state.battle.hand=[entry('twin_cut')];state.style={form:'sword'};armedMoveIndex=0;renderBattleGrid()");
+assert(get('battleGrid').innerHTML.includes('damage-preview'));
+const forecast=run("attackForecast(state.battle.hand[0],state.battle.enemies[0]).hp");
+run('useCard(0)');
+assert.equal(run('state.battle.enemies[0].hp'),99-forecast);
+run("newRun('male');state.lane=1;startBattle('fight')");
+assert.equal(run('state.battle.enemies[0].intent.mode'),'column');
+run("enemyStrike(state.battle.enemies[0])");
+assert([1,7].includes(run('state.battle.enemies[0].pos')));
+run("newRun('female');state.lane=2;startBattle('fight')");
+assert.equal(run('state.battle.enemies[0].intent.mode'),'guard');
+assert.equal(run('ownCells.some(dangerAt)'),false);
+run("enemyStrike(state.battle.enemies[0])");
+assert.equal(run('state.battle.enemies[0].guard'),8);
+assert.equal(run('state.battle.enemies[0].intent.mode'),'row');
 console.log('three-stage run, card movement, reaction countdown, relic effects, board, shop, rest, event, style OK');
 
 
