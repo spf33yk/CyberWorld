@@ -88,8 +88,8 @@ assert.equal(run('state.formUsage.gun'),1);
 assert.equal(run('new Set(randomCards(3).map(id=>CARD[id].family)).size'),2);
 run("newRun('female');startBattle('fight');state.battle.enemies=[state.battle.enemies[0]];Object.assign(state.battle.enemies[0],{pos:4,hp:99,guard:0,countdown:9});state.style={form:'mech'};state.battle.energy=9;state.battle.hand=['capture_guard','heavy_sentry','ward_drone','overclock_drone'].map(entry);useCard(0);useCard(0,6);useCard(0,7);useCard(0);droneVolley()");
 assert.equal(run('state.battle.charge'),3);
-assert.equal(run('state.battle.enemies[0].hp'),89);
-assert.equal(run('state.battle.wardGuard'),4);
+assert.equal(run('state.battle.enemies[0].hp'),88);
+assert.equal(run('state.battle.wardGuard'),6);
 assert.equal(run('state.battle.deviceBoost'),0);
 assert.equal(run('state.formUsage.mech'),3);
 assert.equal(run("(()=>{const old={hero:'male',cardOwnership:1,deck:[{id:'pulse',up:1},{id:'repair',up:0}],reward:{cards:['pulse','spark','repair']}};migrateCardOwnership(old);return old.deck.map(c=>c.id+':'+c.up).join(',')+':'+new Set(old.reward.cards).size})()"),'strike:1,defend:0:3');
@@ -110,6 +110,13 @@ assert.equal(run('ownCells.some(dangerAt)'),false);
 run("enemyStrike(state.battle.enemies[0])");
 assert.equal(run('state.battle.enemies[0].guard'),8);
 assert.equal(run('state.battle.enemies[0].intent.mode'),'row');
+run("newRun('female');startBattle('fight');state.battle.enemies.forEach(e=>e.countdown=9);state.battle.hand=[entry('charge_wall')];useCard(0)");
+assert.equal(run('state.battle.charge'),2);
+assert.equal(run('state.battle.guard'),8);
+run("state.style={form:'shield'};state.battle.hand=[entry('charge_wall')];useCard(0)");
+assert.equal(run('state.battle.charge'),6);
+assert.equal(run('state.battle.guard'),18);
+assert.equal(run("Object.values(CARD).some(card=>card.text.includes('スタイル'))"),false);
 console.log('three-stage run, card movement, reaction countdown, relic effects, board, shop, rest, event, style OK');
 
 

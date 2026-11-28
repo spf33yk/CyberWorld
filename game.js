@@ -5,7 +5,7 @@ const sfxVolumes = {
 };
 const sfxPlayers = new Map();
 const audioStorageKey='patch-rift-volume-v1';
-const audioDefaults={music:35,effects:localStorage.getItem('patch-rift-sfx-muted')==='1'?0:75};
+const audioDefaults={music:10,effects:localStorage.getItem('patch-rift-sfx-muted')==='1'?0:75};
 function loadAudioLevels(){
  try{
    const saved=JSON.parse(localStorage.getItem(audioStorageKey));
@@ -30,7 +30,7 @@ function getBgmPlayer(track){
  player.loop=true;
  player.preload='auto';
  player.addEventListener('canplay',()=>{if(player===bgmPlayer)warmNextBgm()},{once:true});
- player.src='assets/bgm/'+track+'.mp3?v=web96';
+ player.src='assets/bgm/'+track+'.mp3?v=loop1';
  bgmPlayers.set(track,player);
  return player;
 }
@@ -95,7 +95,7 @@ const ADV={fire:'wood',wood:'bolt',bolt:'water',water:'fire'};
 const CARD={
  strike:{name:'ストライク',el:'neutral',role:'攻撃',cost:1,damage:6,pattern:'line3',text:'前方3マスの直線に6ダメージ。'},
  defend:{name:'防御',el:'neutral',role:'防御',cost:1,guard:7,text:'ガードを7得る。'},
- barrier:{hero:'female',art:'assets/cards/barrier.webp',name:'バリア',el:'water',role:'防御',cost:1,family:'shield',guard:7,text:'ガードを7得る。'},
+ barrier:{hero:'female',art:'assets/cards/barrier.webp',name:'バリア',el:'water',role:'防御',cost:1,family:'shield',guard:7,charge:1,text:'ガードを7得る。チャージ+1。'},
 };
 
 const HEROES={
@@ -104,30 +104,30 @@ const HEROES={
 };
 const HERO_STYLES={
  base:{name:'デフォルト'},
- sword:{name:'ソードスタイル',effect:'1コスト以下のソードで3ダメージの追撃'},
- gun:{name:'ガンスタイル',effect:'リロードで3発補充。装填射撃の威力補正が+4になる'},
- shield:{name:'シールドスタイル',effect:'防いだダメージを蓄積。反撃カードで放出'},
- mech:{name:'メックスタイル',effect:'セントリーの行攻撃が3から5ダメージに強化'},
+ sword:{name:'ソードスタイル',effect:'ソードの攻撃ダメージ+2。1コスト以下のソードはさらに3ダメージの追撃。'},
+ gun:{name:'ガンスタイル',effect:'ガンの装填射撃ボーナスが+2から+4に上がる。'},
+ shield:{name:'シールドスタイル',effect:'シールドカードのガード+2、得るチャージが2倍。ガードで防いだダメージ分もチャージする。'},
+ mech:{name:'メックスタイル',effect:'砲台の射撃+2、ガードドローンのガードが4から6、ブーストチップの射撃強化が+3から+4に上がる。'},
  bug:{name:'バグスタイル',effect:'手札のコストが0〜3に変動し、移動先がランダム'},
  shadow:{name:'シャドースタイル',effect:'自陣内をカード消費なしで移動。2コスト以上のカードのみ使用可'}
 };
 Object.assign(CARD,{
- twin_cut:{hero:'male',family:'sword',name:'ダブルスラッシュ',el:'neutral',role:'攻撃',cost:1,damage:5,pattern:'line3',text:'前方3マスに5ダメージ。ソードスタイルで追撃。'},
- packet_shot:{hero:'male',family:'gun',name:'ライトニングショット',el:'bolt',role:'攻撃',cost:1,damage:6,pattern:'line5',text:'前方5マスに6ダメージ。装填済みなら弾を1発消費し、威力+2（ガンでは+4）。'},
+ twin_cut:{hero:'male',family:'sword',name:'ダブルスラッシュ',el:'neutral',role:'攻撃',cost:1,damage:5,pattern:'line3',text:'前方3マスに5ダメージ。'},
+ packet_shot:{hero:'male',family:'gun',name:'ライトニングショット',el:'bolt',role:'攻撃',cost:1,damage:6,pattern:'line5',text:'前方5マスに6ダメージ。装填済みなら弾を1発消費し、威力+2。'},
  quick_reload:{hero:'male',family:'gun',name:'リロード',el:'neutral',role:'支援',cost:0,reload:true,draw:1,text:'弾を3発装填。カードを1枚引く。'},
- charge_wall:{hero:'female',family:'shield',name:'チャージシールド',el:'water',role:'防御',cost:1,guard:8,text:'ガードを8得る。シールドスタイルでは防いだダメージを蓄積。'},
- return_wave:{hero:'female',family:'shield',name:'カウンターウェーブ',el:'bolt',role:'攻撃',cost:2,counter:true,damage:7,pattern:'wide',text:'前方3列に7ダメージ。蓄積を全消費して威力に加算。'},
- deploy_drone:{hero:'female',family:'mech',name:'セントリー',el:'neutral',role:'支援',cost:2,deploy:true,text:'選んだ自陣マスにドローンを設置。ターン終了時に同じ行へ射撃。'},
+ charge_wall:{hero:'female',family:'shield',name:'チャージシールド',el:'water',role:'防御',cost:1,guard:8,charge:2,text:'ガードを8得る。チャージ+2。'},
+ return_wave:{hero:'female',family:'shield',name:'カウンターウェーブ',el:'bolt',role:'攻撃',cost:2,counter:true,damage:7,pattern:'wide',text:'前方3列に7ダメージ。チャージを全消費して威力に加算。'},
+ deploy_drone:{hero:'female',family:'mech',name:'セントリー',el:'neutral',role:'支援',cost:2,deploy:true,text:'選んだ自陣マスにドローンを設置。ターン終了時に同じ行へ3ダメージ。'},
  quick_edge:{hero:'male',family:'sword',art:'assets/cards/quick_edge.webp',name:'クイックスラッシュ',el:'bolt',cost:0,role:'攻撃',damage:3,pattern:'line3',exhaust:true,text:'前方3マスに3ダメージ。使用後は廃棄。'},
  wave_edge:{hero:'male',family:'sword',art:'assets/cards/wave_edge.webp',name:'ウェーブスラッシュ',el:'water',cost:1,role:'攻撃',damage:5,pattern:'cross',draw:1,text:'前方の十字範囲に5ダメージ。1枚引く。'},
- heat_edge:{hero:'male',family:'sword',art:'assets/cards/heat_edge.webp',name:'フレイムソード',el:'fire',cost:2,role:'攻撃',damage:13,pattern:'line3',text:'前方3マスに13ダメージ。強化で1コストになり、追撃可能。'},
- scatter_shot:{hero:'male',family:'gun',art:'assets/cards/scatter_shot.webp',name:'スプレッドショット',el:'neutral',cost:1,role:'攻撃',damage:4,pattern:'square2',text:'前方2×2マスに4ダメージ。装填射撃に対応。'},
+ heat_edge:{hero:'male',family:'sword',art:'assets/cards/heat_edge.webp',name:'フレイムソード',el:'fire',cost:2,role:'攻撃',damage:13,pattern:'line3',text:'前方3マスに13ダメージ。'},
+ scatter_shot:{hero:'male',family:'gun',art:'assets/cards/scatter_shot.webp',name:'スプレッドショット',el:'neutral',cost:1,role:'攻撃',damage:4,pattern:'square2',text:'前方2×2マスに4ダメージ。装填済みなら弾を1発消費し、威力+2。'},
  cover_reload:{hero:'male',family:'gun',art:'assets/cards/cover_reload.webp',name:'ガードリロード',el:'water',cost:1,role:'防御',guard:7,reload:true,text:'ガードを7得る。弾を3発装填。'},
- ignition_shot:{hero:'male',family:'gun',art:'assets/cards/ignition_shot.webp',name:'フレイムショット',el:'fire',cost:2,role:'攻撃',damage:10,pattern:'line5',text:'前方5マスに10ダメージ。装填射撃に対応。'},
- capture_guard:{hero:'female',family:'shield',art:'assets/cards/capture_guard.webp',name:'チャージガード',el:'neutral',cost:1,role:'防御',guard:5,charge:3,text:'ガードを5得る。蓄積+3。'},
- rebound:{hero:'female',family:'shield',art:'assets/cards/rebound.webp',name:'カウンターショット',el:'bolt',cost:1,role:'攻撃',damage:4,counter:true,pattern:'line5',text:'前方5マスに4ダメージ。蓄積を全消費して威力に加算。'},
- fortress_guard:{hero:'female',family:'shield',art:'assets/cards/fortress_guard.webp',name:'ヘビーガード',el:'wood',cost:2,role:'防御',guard:15,text:'ガードを15得る。シールドスタイルでは防いだ分を蓄積。'},
- heavy_sentry:{hero:'female',family:'mech',art:'assets/cards/heavy_sentry.webp',name:'ヘビーセントリー',el:'fire',cost:3,role:'支援',deploy:'heavy',text:'自陣に砲台を設置。ターン終了時、同じ行への射撃威力が通常より+2。'},
+ ignition_shot:{hero:'male',family:'gun',art:'assets/cards/ignition_shot.webp',name:'フレイムショット',el:'fire',cost:2,role:'攻撃',damage:10,pattern:'line5',text:'前方5マスに10ダメージ。装填済みなら弾を1発消費し、威力+2。'},
+ capture_guard:{hero:'female',family:'shield',art:'assets/cards/capture_guard.webp',name:'チャージガード',el:'neutral',cost:1,role:'防御',guard:5,charge:3,text:'ガードを5得る。チャージ+3。'},
+ rebound:{hero:'female',family:'shield',art:'assets/cards/rebound.webp',name:'カウンターショット',el:'bolt',cost:1,role:'攻撃',damage:4,counter:true,pattern:'line5',text:'前方5マスに4ダメージ。チャージを全消費して威力に加算。'},
+ fortress_guard:{hero:'female',family:'shield',art:'assets/cards/fortress_guard.webp',name:'ヘビーガード',el:'wood',cost:2,role:'防御',guard:15,charge:4,text:'ガードを15得る。チャージ+4。'},
+ heavy_sentry:{hero:'female',family:'mech',art:'assets/cards/heavy_sentry.webp',name:'ヘビーセントリー',el:'fire',cost:3,role:'支援',deploy:'heavy',text:'自陣に砲台を設置。ターン終了時に同じ行へ5ダメージ。'},
  ward_drone:{hero:'female',family:'mech',art:'assets/cards/ward_drone.webp',name:'ガードドローン',el:'water',cost:2,role:'支援',deploy:'ward',text:'自陣に設置。ターン終了時、同じ行にいると次ターンにガード4。'},
  overclock_drone:{hero:'female',family:'mech',art:'assets/cards/overclock_drone.webp',name:'ブーストチップ',el:'bolt',cost:1,role:'支援',deviceBoost:3,text:'次のターン終了時、砲台の射撃威力+3。'}
 });
@@ -174,14 +174,14 @@ function renderHeroSelect(){
 }
 function deviceAt(cell){return state.battle.devices?.some(device=>device.cell===cell)}
 function droneVolley(){
- const b=state.battle, bonusDamage=b.deviceBoost||0;
+ const b=state.battle, bonusDamage=b.deviceBoost||0, mech=heroStyle()==='mech';
  for(const device of b.devices||[]){
    const row=Math.floor(device.cell/6);
    if(device.kind==='ward'){
-     if(Math.floor(playerCell()/6)===row)b.wardGuard=(b.wardGuard||0)+4;
+     if(Math.floor(playerCell()/6)===row)b.wardGuard=(b.wardGuard||0)+(mech?6:4);
      continue;
    }
-   const amount=(heroStyle()==='mech'?5:3)+(device.kind==='heavy'?2:0)+bonusDamage;
+   const amount=(mech?5:3)+(device.kind==='heavy'?2:0)+bonusDamage;
    for(const e of b.enemies.filter(e=>e.hp>0&&Math.floor(enemyCell(e)/6)===row))hitEnemy(e,amount,'セントリー');
  }
  b.deviceBoost=0;
@@ -326,13 +326,14 @@ function attackModifiers(card){
  return {
    loaded:d.family==='gun'&&b.ammo>0?(form==='gun'?4:2):0,
    charge:d.counter?(b.charge||0):0,
+   styleDamage:d.family==='sword'&&form==='sword'?2:0,
    follow:d.family==='sword'&&form==='sword'&&cardCost(card)<=1?3:0
  };
 }
 function attackForecast(card,enemy,modifiers=attackModifiers(card)){
  const b=state.battle,d=CARD[card.id],foe=FOES[enemy.id];
  const multiplier=ADV[d.el]===foe.el?1.5+bonus('element'):ADV[foe.el]===d.el?.75:1;
- const base=cardNum(card,'damage')+modifiers.loaded+modifiers.charge+b.power+bonus('power')
+ const base=cardNum(card,'damage')+modifiers.loaded+modifiers.charge+modifiers.styleDamage+b.power+bonus('power')
    +(specialStyle()?.kind==='speed'?1:0)+(b.firstAttack&&hasRelic('first')?4:0)
    +(enemy.vulnerable&&hasRelic('vuln')?2:0)+(state.style?.role==='攻撃'&&state.style.el===d.el?2:0);
  const amount=Math.ceil(base*multiplier*(enemy.vulnerable?1.25:1));
@@ -373,7 +374,7 @@ function combatHp(hp,max,side){
 function battleHTML(){
  let b=state.battle;
  return `<div class="battle-layout"><section class="battlefield" aria-label="戦闘盤">
- <div class="battle-top-hud"><div class="battle-vitals"><span class="battle-turn">ターン ${b.turn}</span><span>${HERO_STYLES[heroStyle()].name}</span></div><div class="battle-hud-buttons"><button data-action="toggle-battle-log" aria-label="行動ログを表示">▤<small>ログ</small></button><button data-action="battle-board" aria-label="コアボードを表示">◇<small>コア</small></button><button data-action="battle-help" aria-label="遊び方を表示">☰<small>操作</small></button></div></div>
+ <div class="battle-top-hud"><div class="battle-vitals"><span class="battle-turn">ターン ${b.turn}</span><span title="${HERO_STYLES[heroStyle()].effect||''}">${HERO_STYLES[heroStyle()].name}</span></div><div class="battle-hud-buttons"><button data-action="toggle-battle-log" aria-label="行動ログを表示">▤<small>ログ</small></button><button data-action="battle-board" aria-label="コアボードを表示">◇<small>コア</small></button><button data-action="battle-help" aria-label="遊び方を表示">☰<small>操作</small></button></div></div>
  <div id="battleGrid" class="battle-grid"></div>
  <aside id="battleLog" class="battle-log-popover" hidden><h2>行動ログ</h2><div class="log">${b.log.map(x=>`<div>${x}</div>`).join('')}</div></aside></section>
  <div class="battle-bottom-hud"><div class="battle-resources"><div class="energy-diamond">◆ <strong>${b.energy}/3</strong></div><div>追加移動 <b>${b.moves}</b></div></div><section class="hand">${b.hand.length?b.hand.map(battleCardHTML).join(''):'<p class="muted">手札は空です。ターンを終了してください。</p>'}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
@@ -431,7 +432,7 @@ function updateCardPreview(){
 }
 function dropCard(index,i){let b=state.battle,c=b?.hand[index];if(!c||b.phase!=='player'||!cardAllowed(c))return false;const d=CARD[c.id];if(d.deploy&&ownCells.includes(i)&&i!==playerCell()&&!deviceAt(i)&&cardCost(c)<=b.energy){useCard(index,i);return true}if(i%6<3&&validMove(i,c)){armedMoveIndex=index;movePlayer(i);return true}if((CARD[c.id].pattern&&i%6>=3&&attackCells(c).has(i))||(!d.pattern&&!d.deploy&&i===playerCell())){if(cardCost(c)>b.energy){log('エネルギーが足りません。移動には使用できます。');render();return false}useCard(index);return true}return false}
 function movePlayer(i){let b=state.battle;if(!b||b.phase!=='player')return;const from=playerCell();const form=heroStyle();if(form==='shadow'&&armedMoveIndex===null&&validMove(i,null)){b.pos=ownCells.indexOf(i);animateHero('move',from);playSfx('move');render();return}const destination=()=>ownCells.indexOf(form==='bug'?pick(ownCells.filter(cell=>cell!==from&&!deviceAt(cell))):i);if(armedMoveIndex!==null){let c=b.hand[armedMoveIndex];if(!c||!cardAllowed(c)||!validMove(i,c)){log('このカードの矢印方向にある隣接マスを選んでください。');render();return}b.pos=destination();animateHero('move',from);playSfx('move');b.hand.splice(armedMoveIndex,1);b.discard.push(c);if(form==='bug')b.hand.forEach(bugCost);state.usage[CARD[c.id].el]=(state.usage[CARD[c.id].el]||0)+1;state.roleUsage['機動']=(state.roleUsage['機動']||0)+1;state.stats.cards++;log(`${cardName(c)}を移動に使用。`);armedMoveIndex=null;hoverCard=null;if(!advanceThreat(false))return;render();return}if(b.moves<1||!validMove(i,null)){log('移動カードを選択してください。追加移動があれば隣接マスを押せます。');render();return}b.pos=destination();animateHero('move',from);playSfx('move');b.moves--;log('追加移動を使用。');render()}
-function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.phase!=='player'||!cardAllowed(c)||cardCost(c)>b.energy)return;let d=CARD[c.id];if(d.deploy&&(!ownCells.includes(tile)||tile===playerCell()||deviceAt(tile)))return;const form=heroStyle(),family=d.family,modifiers=attackModifiers(c);if(d.damage&&modifiers.loaded)b.ammo--;if(d.counter)b.charge=0;if(d.reload){const rounds=3-(b.ammo||0);b.ammo=3;battleEffect(playerCell(),'reload',rounds>0?'+'+rounds:'');}if(d.deploy){(b.devices??=[]).push({cell:tile,kind:d.deploy});battleEffect(tile,'arrival');playSfx('deploy')}if(d.charge){b.charge=(b.charge||0)+d.charge;battleEffect(playerCell(),'charge',`+${d.charge}`);}if(d.deviceBoost)b.deviceBoost=(b.deviceBoost||0)+d.deviceBoost;if(family)(state.formUsage??={})[family]=(state.formUsage[family]||0)+1;animateHero(d.reload?'reload':family||(d.guard?'brace':d.damage?'impact':'mech'));b.energy-=cardCost(c);b.hand.splice(index,1);(d.exhaust?b.exhaust:b.discard).push(c);hoverCard=null;armedMoveIndex=null;state.usage[d.el]=(state.usage[d.el]||0)+1;state.roleUsage[d.role]=(state.roleUsage[d.role]||0)+1;state.stats.cards++;
+function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.phase!=='player'||!cardAllowed(c)||cardCost(c)>b.energy)return;let d=CARD[c.id];if(d.deploy&&(!ownCells.includes(tile)||tile===playerCell()||deviceAt(tile)))return;const form=heroStyle(),family=d.family,modifiers=attackModifiers(c);if(d.damage&&modifiers.loaded)b.ammo--;if(d.counter)b.charge=0;if(d.reload){const rounds=3-(b.ammo||0);b.ammo=3;battleEffect(playerCell(),'reload',rounds>0?'+'+rounds:'');}if(d.deploy){(b.devices??=[]).push({cell:tile,kind:d.deploy});battleEffect(tile,'arrival');playSfx('deploy')}if(d.charge){const charge=d.charge*(form==='shield'?2:1);b.charge=(b.charge||0)+charge;battleEffect(playerCell(),'charge',`+${charge}`);}if(d.deviceBoost)b.deviceBoost=(b.deviceBoost||0)+d.deviceBoost+(form==='mech'?1:0);if(family)(state.formUsage??={})[family]=(state.formUsage[family]||0)+1;animateHero(d.reload?'reload':family||(d.guard?'brace':d.damage?'impact':'mech'));b.energy-=cardCost(c);b.hand.splice(index,1);(d.exhaust?b.exhaust:b.discard).push(c);hoverCard=null;armedMoveIndex=null;state.usage[d.el]=(state.usage[d.el]||0)+1;state.roleUsage[d.role]=(state.roleUsage[d.role]||0)+1;state.stats.cards++;
  if(d.damage){
    const cells=attackCells(c);
    const targets=b.enemies.filter(e=>e.hp>0&&cells.has(enemyCell(e)));
@@ -444,7 +445,7 @@ function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.ph
    }
    b.power=0;b.firstAttack=false;
  }
- if(d.guard){let n=cardNum(c,'guard')+(state.style?.role==='防御'&&state.style.el===d.el?2:0);b.guard+=n;battleEffect(playerCell(),'guard',`◇ +${n}`);playSfx('guard');log(`ガード+${n}。`)}if(d.heal){let n=heal(cardNum(c,'heal'));log(`HPを${n}回復。`)}if(d.moves){b.moves+=d.moves;log(`追加移動+${d.moves}。`)}if(d.energy){b.energy+=d.energy;log(`エネルギー+${d.energy}。`)}if(d.boost){b.power+=d.boost;log(`次の攻撃+${d.boost}。`)}if(d.draw)drawCards(d.draw);if(form==='bug')b.hand.forEach(bugCost);if(d.role==='支援'&&!b.supportUsed){b.supportUsed=true;if(state.style?.role==='支援')heal(2)}if(b.enemies.every(e=>e.hp<=0)){battleWon();return}if(!advanceThreat(false))return;render()}
+ if(d.guard){let n=cardNum(c,'guard')+(family==='shield'&&form==='shield'?2:0)+(state.style?.role==='防御'&&state.style.el===d.el?2:0);b.guard+=n;battleEffect(playerCell(),'guard',`◇ +${n}`);playSfx('guard');log(`ガード+${n}。`)}if(d.heal){let n=heal(cardNum(c,'heal'));log(`HPを${n}回復。`)}if(d.moves){b.moves+=d.moves;log(`追加移動+${d.moves}。`)}if(d.energy){b.energy+=d.energy;log(`エネルギー+${d.energy}。`)}if(d.boost){b.power+=d.boost;log(`次の攻撃+${d.boost}。`)}if(d.draw)drawCards(d.draw);if(form==='bug')b.hand.forEach(bugCost);if(d.role==='支援'&&!b.supportUsed){b.supportUsed=true;if(state.style?.role==='支援')heal(2)}if(b.enemies.every(e=>e.hp<=0)){battleWon();return}if(!advanceThreat(false))return;render()}
 function enemyStrike(e){
  const b=state.battle,foe=FOES[e.id],intent=e.intent;
  if(intent.mode==='guard'){
@@ -503,7 +504,7 @@ function generateEvent(){return pick(['cache','fork','terminal','quarantine'])}
 function eventHTML(){let id=state.event,data={cache:['📦','放棄されたキャッシュ','切れかけた記憶が残る小箱。安全に解析するか、容量ごと取り込むか。',[['解析する','カードを1枚獲得する。','event-card'],['取り込む','最大HP+5、現在HP-8。','event-hp'],['立ち去る','変化なし。','leave-node']]],fork:['🔀','分岐する回線','高速経路が見えるが、ノイズが混ざっている。',[['高速経路を通る','¤85を獲得、HP-10。','event-gold'],['安全経路を探す','HPを12回復。','event-heal'],['引き返す','変化なし。','leave-node']]],terminal:['🖥️','古い管理端末','失効した管理権限が一部だけ動いている。',[['カードを最適化','カードを1枚強化。','event-upgrade'],['システムを再起動','HPを8回復。','event-heal-small'],['触れない','変化なし。','leave-node']]],quarantine:['🧪','隔離されたコード片','破損したコード片の奥に有用な回路が見える。',[['回路を抜き取る','ピースを獲得、HP-6。','event-piece'],['記録を売る','¤55を獲得。','event-sell'],['封印する','変化なし。','leave-node']]]}[id];return `<h1 class="page-title">${data[0]} ${data[1]}</h1><p class="subtitle">${data[2]}</p><div class="panel choice-grid">${data[3].map(([label,detail,action])=>`<button class="choice ghost" data-action="${action}"><b>${label}</b><small>${detail}</small></button>`).join('')}</div>`}
 function earnedForm(){const styles=HEROES[heroId()].styles;const counts=state.formUsage||{};const [first,second]=styles;return counts[first]||counts[second]?( (counts[first]||0)>=(counts[second]||0)?first:second):state.style?.form||'base'}
 function styleCandidates(){let sort=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);let els=sort(state.usage),roles=sort(state.roleUsage);return {els:els.length?els:['neutral'],roles:roles.length?roles:['攻撃']}}
-function styleHTML(){let c=styleCandidates();let options=c.els.slice(0,2);return `<h1 class="page-title">スタイルチェンジ</h1><p class="subtitle">${HERO_STYLES[earnedForm()].name}</p><div class="panel"><p>属性：${Object.entries(state.usage).map(([x,n])=>`${ELEMENT[x]} ${n}`).join(' / ')||'記録なし'}</p><p>役割：${Object.entries(state.roleUsage).map(([x,n])=>`${x} ${n}`).join(' / ')||'記録なし'}</p><div class="choice-grid">${options.map(el=>`<button class="choice btn" data-action="choose-style" data-element="${el}" data-role="${c.roles[0]}"><b>${ELEMENT[el]}／${c.roles[0]}スタイル</b><small>${[HERO_STYLES[earnedForm()].effect,styleEffect(el,c.roles[0])].filter(Boolean).join('／')}</small></button>`).join('')}</div></div>`}
+function styleHTML(){let c=styleCandidates();let options=c.els.slice(0,2),style=HERO_STYLES[earnedForm()];return `<h1 class="page-title">スタイルチェンジ</h1><p class="subtitle">${style.name}</p><div class="panel">${style.effect?`<p>${style.effect}</p>`:''}<p>属性：${Object.entries(state.usage).map(([x,n])=>`${ELEMENT[x]} ${n}`).join(' / ')||'記録なし'}</p><p>役割：${Object.entries(state.roleUsage).map(([x,n])=>`${x} ${n}`).join(' / ')||'記録なし'}</p><div class="choice-grid">${options.map(el=>`<button class="choice btn" data-action="choose-style" data-element="${el}" data-role="${c.roles[0]}"><b>${ELEMENT[el]}／${c.roles[0]}スタイル</b><small>${styleEffect(el,c.roles[0])}</small></button>`).join('')}</div></div>`}
 function styleEffect(el,role){return role==='攻撃'?`${ELEMENT[el]}属性の攻撃+2`:role==='防御'?`${ELEMENT[el]}属性の防御カードでガード+2`:role==='機動'?'毎ターン移動+1':'最初の支援カードでHP+2'}
 function chooseStyle(el,role){state.style={el,role,form:earnedForm()};if(state.stage===2){endRun(true);return}state.stage++;state.floor=0;state.lane=1;state.map=freshMap();state.edges=freshEdges();state.path=[];state.usage={};state.roleUsage={};state.formUsage={};state.currentNode=null;state.screen='map';heal(12);render();save()}
 function endRun(win){playSfx(win?'victory':'defeat');state.screen='end';state.won=win;localStorage.removeItem(SAVE_KEY);render()}
