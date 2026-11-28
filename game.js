@@ -13,44 +13,139 @@ function loadAudioLevels(){
  }catch{return {...audioDefaults}}
 }
 const audioLevels=loadAudioLevels();
-const bgmPlayers=new Map();
-let bgmPlayer=null, bgmTrack=null, audioStarted=false;
-function nextBgm(){
- if(bgmTrack==='freezing-crisis')return 'confusing-maze';
- if(bgmTrack==='confusing-maze')return state?.floor>=5?'underworld':'speed';
- return 'confusing-maze';
+const bgmEntries=new Map();
+const bgmVersion='loop2';
+let activeBgm=null, audioStarted=false, bgmContext=null, bgmMix=null, bgmVoice=null;
+let bgmFallbackTimer=null;
+function bgmUrl(track){return 'assets/bgm/'+track+'.mp3?v='+bgmVersion}
+function desiredBgm(){
+ const screen=$('app').className;
+ if(screen==='screen-battle')return state?.battle?.type==='boss'?'underworld':'speed';
+ return ['screen-title','screen-hero','screen-end'].includes(screen)?'freezing-crisis':'confusing-maze';
 }
 function warmNextBgm(){
- if(audioLevels.music&&!navigator.connection?.saveData)getBgmPlayer(nextBgm());
+ if(!audioLevels.music||navigator.connection?.saveData||!activeBgm)return;
+ const track=activeBgm.track;
+ getBgmEntry(track==='freezing-crisis'?'confusing-maze':track==='confusing-maze'?(state?.floor>=5?'underworld':'speed'):'confusing-maze');
 }
-function getBgmPlayer(track){
- let player=bgmPlayers.get(track);
- if(player)return player;
- player=new Audio();
- player.loop=true;
- player.preload='auto';
- player.addEventListener('canplay',()=>{if(player===bgmPlayer)warmNextBgm()},{once:true});
- player.src='assets/bgm/'+track+'.mp3?v=loop1';
- bgmPlayers.set(track,player);
- return player;
+function prepareBgmContext(){
+ if(bgmContext||location.protocol==='file:')return;
+ const Context=window.AudioContext||window.webkitAudioContext;
+ if(!Context)return;
+ try{
+   bgmContext=new Context();
+   bgmMix=bgmContext.createGain();
+   bgmMix.connect(bgmContext.destination);
+ }catch{bgmContext=null;bgmMix=null}
+}
+function getBgmEntry(track){
+ if(bgmEntries.has(track))return bgmEntries.get(track);
+ const entry={track,buffer:null,failed:!bgmContext,offset:0,media:null,mediaGain:null};
+ bgmEntries.set(track,entry);
+ if(bgmContext){
+   fetch(bgmUrl(track)).then(response=>{
+     if(!response.ok)throw Error('BGM '+response.status);
+     return response.arrayBuffer();
+   }).then(bytes=>bgmContext.decodeAudioData(bytes)).then(buffer=>{
+     entry.buffer=buffer;
+     if(activeBgm===entry)syncBgm();
+   }).catch(()=>{
+     entry.failed=true;
+     if(activeBgm===entry)syncBgm();
+   });
+ }
+ return entry;
+}
+function stopBgm(){
+ clearTimeout(bgmFallbackTimer);
+ bgmFallbackTimer=null;
+ if(!activeBgm)return;
+ if(bgmVoice){
+   const {source,gain,startedAt,offset}=bgmVoice;
+   activeBgm.offset=(offset+Math.max(0,bgmContext.currentTime-startedAt))%source.buffer.duration;
+   source.stop();
+   source.disconnect();
+   gain.disconnect();
+   bgmVoice=null;
+ }else if(activeBgm.media){
+   activeBgm.offset=activeBgm.media.currentTime;
+ }
+ activeBgm.media?.pause();
+}
+function startBgmBuffer(entry){
+ if(bgmVoice)return;
+ const source=bgmContext.createBufferSource(),gain=bgmContext.createGain();
+ source.buffer=entry.buffer;
+ source.loop=true; // Wrap decoded samples without seeking the media stream.
+ source.loopEnd=entry.buffer.duration;
+ source.connect(gain).connect(bgmMix);
+ const media=entry.media,streaming=media&&!media.paused&&media.readyState>=2;
+ const offset=(streaming?media.currentTime:entry.offset)%entry.buffer.duration;
+ const now=bgmContext.currentTime;
+ source.start(now,offset);
+ bgmVoice={source,gain,startedAt:now,offset};
+ if(!streaming){media?.pause();return}
+ if(!entry.mediaGain){media.pause();return}
+ const end=now+.09;
+ gain.gain.setValueAtTime(0,now);
+ gain.gain.linearRampToValueAtTime(1,end);
+ entry.mediaGain.gain.cancelScheduledValues(now);
+ entry.mediaGain.gain.setValueAtTime(entry.mediaGain.gain.value,now);
+ entry.mediaGain.gain.linearRampToValueAtTime(0,end);
+ setTimeout(()=>{if(bgmVoice?.source===source)media.pause()},115);
+}
+function startBgmStream(entry){
+ if(activeBgm!==entry||!audioStarted||!audioLevels.music||bgmVoice)return;
+ if(!entry.media){
+   const player=entry.media=new Audio(bgmUrl(entry.track));
+   player.loop=true;
+   player.addEventListener('canplay',()=>{if(activeBgm===entry)warmNextBgm()},{once:true});
+   if(bgmContext?.state==='running'){
+     try{
+       const input=bgmContext.createMediaElementSource(player);
+       entry.mediaGain=bgmContext.createGain();
+       input.connect(entry.mediaGain).connect(bgmMix);
+     }catch{entry.mediaGain=null}
+   }
+ }
+ if(entry.mediaGain){
+   entry.mediaGain.gain.cancelScheduledValues(bgmContext.currentTime);
+   entry.mediaGain.gain.value=1;
+ }else entry.media.volume=audioLevels.music/100;
+ if(entry.media.paused)entry.media.play().catch(()=>{});
 }
 function syncBgm(){
  if(typeof Audio==='undefined')return;
- if(!audioLevels.music){bgmPlayer?.pause();return}
- const screen=$('app').className;
- const track=screen==='screen-battle'?(state?.battle?.type==='boss'?'underworld':'speed'):['screen-title','screen-hero','screen-end'].includes(screen)?'freezing-crisis':'confusing-maze';
- if(bgmTrack!==track){
-   bgmPlayer?.pause();
-   bgmPlayer=getBgmPlayer(track);
-   bgmTrack=track;
+ if(!audioLevels.music){stopBgm();return}
+ prepareBgmContext();
+ const track=desiredBgm();
+ if(activeBgm?.track!==track){stopBgm();activeBgm=getBgmEntry(track)}
+ if(bgmMix)bgmMix.gain.value=audioLevels.music/100;
+ if(activeBgm.buffer)warmNextBgm();
+ if(!audioStarted)return;
+ if(activeBgm.buffer&&bgmContext?.state==='running'){
+   clearTimeout(bgmFallbackTimer);
+   bgmFallbackTimer=null;
+   startBgmBuffer(activeBgm);
+ }else if(activeBgm.failed||!bgmContext||activeBgm.media){
+   startBgmStream(activeBgm);
+ }else if(bgmFallbackTimer===null){
+   const pending=activeBgm;
+   bgmFallbackTimer=setTimeout(()=>{
+     bgmFallbackTimer=null;
+     startBgmStream(pending);
+   },450);
  }
- bgmPlayer.volume=audioLevels.music/100;
- if(audioStarted&&bgmPlayer.paused)bgmPlayer.play().catch(()=>{});
- if(bgmPlayer.readyState>=2)warmNextBgm();
 }
 function startAudio(){
- if(audioStarted)return;
+ if(!audioLevels.music){audioStarted=true;return}
+ if(typeof Audio==='undefined')return;
+ prepareBgmContext();
+ if(audioStarted&&(!bgmContext||bgmContext.state==='running'))return;
  audioStarted=true;
+ if(bgmContext&&bgmContext.state!=='running'){
+   bgmContext.resume().then(syncBgm).catch(()=>{if(activeBgm)startBgmStream(activeBgm)});
+ }
  syncBgm();
 }
 function setAudioLevel(channel,value){
@@ -61,6 +156,7 @@ function setAudioLevel(channel,value){
    if(!audioLevels.effects)player.pause();
  }
  syncBgm();
+ if(channel==='music'&&audioLevels.music&&bgmContext?.state==='suspended')startAudio();
 }
 function openAudioSettings(){
  openModal(`<h2>音量設定</h2><div class="audio-settings">${[['music','BGM'],['effects','効果音']].map(([channel,label])=>`<label for="volume-${channel}">${label}</label><input id="volume-${channel}" name="${channel}" type="range" min="0" max="100" value="${audioLevels[channel]}" aria-label="${label}"><output id="volume-${channel}-value" for="volume-${channel}">${audioLevels[channel]}%</output>`).join('')}</div>`);
