@@ -5,7 +5,7 @@ const sfxVolumes = {
 };
 const sfxPlayers = new Map();
 const audioStorageKey='patch-rift-volume-v1';
-const audioDefaults={music:10,effects:localStorage.getItem('patch-rift-sfx-muted')==='1'?0:75};
+const audioDefaults={music:5,effects:localStorage.getItem('patch-rift-sfx-muted')==='1'?0:75};
 function loadAudioLevels(){
  try{
    const saved=JSON.parse(localStorage.getItem(audioStorageKey));
