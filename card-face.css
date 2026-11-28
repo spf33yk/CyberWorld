@@ -30,10 +30,10 @@
 }
 .card-face .card-illustration img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .card-face .card-type{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;max-width:100%;white-space:nowrap;padding:0 3px;border-bottom:1px solid color-mix(in srgb,var(--kind-color) 40%,transparent)}
-.card-face .card-element{display:grid;place-items:center;min-width:13px;height:13px;border-radius:50%;background:#3d4758;color:white;font-size:9px}
+.card-face .card-element{position:absolute;z-index:1;top:3px;left:3px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid #e5f0ff90;background:#3d4758;color:white;font-size:10px;font-weight:800}
 .card-face .card-element.fire{background:#883b25}.card-face .card-element.water{background:#235f92}
 .card-face .card-element.bolt{background:#6b560b}.card-face .card-element.wood{background:#37663a}
-.card-face .card-subtype{color:#f1effc;font-size:9px}
+.card-face .card-subtype{position:absolute;z-index:1;right:3px;bottom:3px;padding:1px 4px;border:1px solid #bacce680;border-radius:3px;background:#081322f2;color:#f1effc;font-size:9px;font-weight:800}
 .card-face .card-kind{font-size:10px}
 .card-face .move-arrow{color:#8591a2;text-shadow:none}
 .card-face .move-arrow.is-allowed{color:#d0fcff;text-shadow:0 0 5px #00baff}
