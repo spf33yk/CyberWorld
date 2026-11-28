@@ -117,6 +117,26 @@ run("state.style={form:'shield'};state.battle.hand=[entry('charge_wall')];useCar
 assert.equal(run('state.battle.charge'),6);
 assert.equal(run('state.battle.guard'),18);
 assert.equal(run("Object.values(CARD).some(card=>card.text.includes('スタイル'))"),false);
+run("newRun('male');state.lane=0;addRelic('wire');addRelic('lens');startBattle('fight');Object.assign(state.battle.enemies[0],{hp:99,countdown:9});state.battle.energy=9;state.battle.hand=['edge_relay','breach_slash','reserve_mag','execution_round'].map(entry);state.battle.draw=[];useCard(0)");
+assert.equal(run('state.battle.swordBoost'),4);
+assert.equal(run('attackForecast(state.battle.hand[0],state.battle.enemies[0]).hp'),12);
+run('useCard(0)');
+assert.equal(run('state.battle.enemies[0].vulnerable'),2);
+assert.equal(run('state.battle.swordBoost'),0);
+run('useCard(0)');
+assert.equal(run('attackForecast(state.battle.hand[0],state.battle.enemies[0]).hp'),29);
+run('useCard(0)');
+assert.equal(run('state.battle.enemies[0].hp'),58);
+assert.equal(run('state.battle.ammo'),3);
+assert.equal(run('state.battle.spareShot'),false);
+run("newRun('female');state.lane=0;addRelic('armor');startBattle('fight');Object.assign(state.battle.enemies[0],{hp:99,countdown:9});state.battle.energy=9;state.battle.hand=['guard_echo','charge_vent','relay_turret','overclock_drone','fire_command'].map(entry);useCard(0)");
+assert.equal(run('state.battle.charge'),1);
+run('useCard(0);useCard(0,6);useCard(0);useCard(0)');
+assert.equal(run('state.battle.charge'),0);
+assert.equal(run('state.battle.guard'),13);
+assert.equal(run('state.battle.enemies[0].hp'),94);
+assert.equal(run('state.battle.enemies[0].weak'),1);
+assert.equal(run('state.battle.deviceBoost'),0);
 console.log('three-stage run, card movement, reaction countdown, relic effects, board, shop, rest, event, style OK');
 
 

@@ -1,0 +1,53 @@
+.screen-battle .arena-atmosphere,.screen-battle .arena-pulse{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+}
+.screen-battle .arena-atmosphere{
+  background:linear-gradient(90deg,#16c9f913,transparent 38%,transparent 62%,#f3518120);
+}
+.arena-atmosphere::before,.arena-atmosphere::after{content:"";position:absolute;inset:0}
+.arena-atmosphere::before{
+  background:repeating-linear-gradient(0deg,transparent 0 62px,#9ceeff16 63px,transparent 65px);
+  mask-image:linear-gradient(90deg,#000,transparent 42%,transparent 58%,#000);
+}
+.arena-atmosphere::after{
+  top:-60%;bottom:-60%;
+  background:linear-gradient(180deg,transparent 44%,#78efff15 49%,#a9faff30 50%,transparent 51%);
+  animation:arena-scan 11s linear infinite;
+}
+.screen-battle .arena-pulse{z-index:4;opacity:0}
+.arena-pulse[data-pulse]{animation:arena-response .72s ease-out both}
+.arena-pulse[data-pulse="attack"]{background:linear-gradient(90deg,transparent 48%,#ffcf651a);box-shadow:inset 0 0 55px #fbc25b40}
+.arena-pulse[data-pulse="support"]{background:linear-gradient(90deg,#69ecff22,transparent 63%);box-shadow:inset 0 0 48px #50d9ff30}
+.arena-pulse[data-pulse="enemy"]{background:linear-gradient(90deg,#ff594128,transparent 62%);box-shadow:inset 0 0 60px #ff654b61}
+.screen-battle .battle-grid .tile{--tile-signal:#62e5ff}
+.screen-battle .battle-grid .tile.enemy-side{--tile-signal:#ff75aa}
+.screen-battle .battle-grid .tile::after{
+  content:"";position:absolute;right:5px;bottom:5px;width:10px;height:2px;
+  background:var(--tile-signal);box-shadow:0 0 8px var(--tile-signal);
+  opacity:.52;pointer-events:none;
+}
+.screen-battle .battle-grid .tile:is(.target,.move-target,.skill-target)::after{opacity:1}
+.enemy-vulnerable{color:#ffadf2}.enemy-weakened{color:#d4eaa2}
+.hero-combo{color:#ffe69d}
+.battle-fx:is(.fx-trace-cut,.fx-trace-shot,.fx-dash-out,.fx-emitter,.fx-expose){animation:arena-trace .58s ease-out both}
+.battle-fx.fx-trace-cut{
+  inset:25% 0;
+  background:linear-gradient(163deg,transparent 45%,#68dfff88 49%,#f4feff 51%,#3abeff80 54%,transparent 57%);
+}
+.battle-fx.fx-trace-shot{
+  inset:35% 0;
+  background:linear-gradient(0deg,transparent 43%,#ff9a36ac 49%,#ffedbb 52%,transparent 56%);
+}
+.tile:nth-child(6n + 5) .fx-trace-shot{animation-delay:.07s}
+.tile:nth-child(6n + 6) .fx-trace-shot{animation-delay:.14s}
+.battle-fx.fx-dash-out{background:linear-gradient(90deg,transparent,#87f8ff70,transparent)}
+.battle-fx.fx-emitter{background:radial-gradient(ellipse,#d7ffffda,transparent 56%)}
+.battle-fx.fx-expose{border:2px dashed #f4b0ff9c;inset:12%;border-radius:8px}
+.hero-token[data-motion="charge"] .hero-pose{animation:hero-guard .75s ease-out both}
+@keyframes arena-scan{from{transform:translateY(-37%)}to{transform:translateY(37%)}}
+@keyframes arena-response{0%{opacity:0}24%{opacity:1}100%{opacity:0}}
+@keyframes arena-trace{0%{opacity:0;scale:.74 1}24%{opacity:1}100%{opacity:0;scale:1.07 1}}
+@media(prefers-reduced-motion:reduce){
+  .arena-atmosphere::after,.arena-pulse[data-pulse]{animation:none}
+  .arena-atmosphere::after,.arena-pulse[data-pulse]{opacity:0}
+}
