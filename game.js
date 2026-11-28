@@ -4,14 +4,58 @@ const sfxVolumes = {
   'ui-confirm': .25, 'ui-error': .22, reward: .39, victory: .52, defeat: .47
 };
 const sfxPlayers = new Map();
-let sfxMuted = localStorage.getItem('patch-rift-sfx-muted') === '1';
+const audioStorageKey='patch-rift-volume-v1';
+const audioDefaults={music:35,effects:localStorage.getItem('patch-rift-sfx-muted')==='1'?0:75};
+function loadAudioLevels(){
+ try{
+   const saved=JSON.parse(localStorage.getItem(audioStorageKey));
+   return Object.fromEntries(Object.entries(audioDefaults).map(([key,fallback])=>[key,Number.isFinite(saved?.[key])?Math.max(0,Math.min(100,saved[key])):fallback]));
+ }catch{return {...audioDefaults}}
+}
+const audioLevels=loadAudioLevels();
+let bgmPlayer=null, bgmTrack=null, audioStarted=false;
+function syncBgm(){
+ if(!audioStarted||typeof Audio==='undefined')return;
+ const screen=$('app').className;
+ const track=screen==='screen-battle'?(state?.battle?.type==='boss'?'underworld':'speed'):['screen-title','screen-hero','screen-end'].includes(screen)?'freezing-crisis':'confusing-maze';
+ if(!bgmPlayer){bgmPlayer=new Audio();bgmPlayer.loop=true;bgmPlayer.preload='none';}
+ if(bgmTrack!==track){bgmTrack=track;bgmPlayer.src='assets/bgm/'+track+'.mp3';}
+ bgmPlayer.volume=audioLevels.music/100;
+ if(!audioLevels.music)bgmPlayer.pause();
+ else if(bgmPlayer.paused)bgmPlayer.play().catch(()=>{});
+}
+function startAudio(){
+ if(audioStarted)return;
+ audioStarted=true;
+ syncBgm();
+}
+function setAudioLevel(channel,value){
+ audioLevels[channel]=Math.max(0,Math.min(100,value));
+ localStorage.setItem(audioStorageKey,JSON.stringify(audioLevels));
+ for(const [id,player] of sfxPlayers){
+   player.volume=sfxVolumes[id]*audioLevels.effects/100;
+   if(!audioLevels.effects)player.pause();
+ }
+ syncBgm();
+}
+function openAudioSettings(){
+ openModal(`<h2>音量設定</h2><div class="audio-settings">${[['music','BGM'],['effects','効果音']].map(([channel,label])=>`<label for="volume-${channel}">${label}</label><input id="volume-${channel}" name="${channel}" type="range" min="0" max="100" value="${audioLevels[channel]}" aria-label="${label}"><output id="volume-${channel}-value" for="volume-${channel}">${audioLevels[channel]}%</output>`).join('')}</div>`);
+ for(const channel of ['music','effects']){
+   const input=$('volume-'+channel);
+   input.oninput=()=>{
+     setAudioLevel(channel,Number(input.value));
+     $('volume-'+channel+'-value').textContent=audioLevels[channel]+'%';
+   };
+   if(channel==='effects')input.onchange=()=>playSfx('ui-confirm');
+ }
+}
 
 function playSfx(id) {
-  if (sfxMuted || typeof Audio === 'undefined') return;
+  if (!audioLevels.effects || typeof Audio === 'undefined') return;
   let player = sfxPlayers.get(id);
   if (!player) {
     player = new Audio('assets/sfx/' + id + '.wav');
-    player.volume = sfxVolumes[id];
+    player.volume = sfxVolumes[id]*audioLevels.effects/100;
     sfxPlayers.set(id, player);
   }
   // Multiple targets resolved together share a single cue.
@@ -70,15 +114,35 @@ const ownCells=[0,1,2,6,7,8,12,13,14];
 let heroMotion=null;
 function animateHero(name,from=null){
  const to=playerCell();
- heroMotion={name,x:from===null?0:(from%6-to%6)*115,y:from===null?0:(Math.floor(from/6)-Math.floor(to/6))*90};
+ heroMotion={name,x:from===null?0:(from%6-to%6)*66,y:from===null?0:(Math.floor(from/6)-Math.floor(to/6))*43};
 }
-document.addEventListener('animationend',event=>{if(event.pseudoElement)return;const token=event.target.closest?.('.hero-token');if(token&&token.dataset.motion!=='idle'){token.dataset.motion='idle';token.querySelector('img').src=token.dataset.restSrc}});
+const heroActionPoses={
+ male:{sword:['sword-ready','sword-cut'],gun:['gun-recoil'],reload:['gun-reload']},
+ female:{shield:['shield-ready','shield-block'],mech:['mech-deploy'],hurt:['hurt']}
+};
+document.addEventListener('animationend',event=>{
+ if(event.pseudoElement||!event.target.classList?.contains('hero-pose'))return;
+ const token=event.target.closest('.hero-token');
+ if(token&&token.dataset.motion!=='idle'){
+   token.dataset.motion='idle';
+   event.target.src=token.dataset.restSrc;
+ }
+});
+const preloadedHeroPoses=new Map();
+function preloadHeroPoses(hero){
+ if(typeof Image==='undefined'||preloadedHeroPoses.has(hero))return;
+ const paths=Object.values(heroActionPoses[hero]).flat().map(frame=>'assets/heroes/actions/'+hero+'-'+frame+'.webp');
+ preloadedHeroPoses.set(hero,paths.map(src=>{const image=new Image();image.src=src;return image}));
+}
 function heroToken(){
- const form=heroStyle(), motion=heroMotion, hue={fire:-138,water:18,bolt:85,wood:-62}[state.style?.el]||0;
- const artForm={sword:'sword',gun:'gun',reload:'gun',shield:'shield',mech:'mech'}[motion?.name];
- const pose=(form==='bug'||form==='shadow')?form:(HEROES[heroId()].styles.includes(artForm)?artForm:form);
- const color=(form==='bug'||form==='shadow')?0:hue;
- return `<span class="hero-token" aria-label="${HEROES[heroId()].name}・${HERO_STYLES[form].name}" data-rest-src="assets/heroes/${heroId()}-${form}.png" data-motion="${motion?.name||'idle'}" style="--hero-hue:${color}deg;--move-x:${motion?.x||0}%;--move-y:${motion?.y||0}%"><img alt="" src="assets/heroes/${heroId()}-${pose}.png"></span>`;
+ const hero=heroId(),form=heroStyle(),motion=heroMotion;
+ const hue={fire:-138,water:18,bolt:85,wood:-62}[state.style?.el]||0;
+ const special=form==='bug'||form==='shadow';
+ const frames=special?null:heroActionPoses[hero][motion?.name];
+ const rest=`assets/heroes/${hero}-${form}.png`;
+ const art=frame=>`assets/heroes/actions/${hero}-${frame}.webp`;
+ const alternate=frames?.[1]?`<img class="hero-pose-secondary" alt="" src="${art(frames[1])}">`:'';
+ return `<span class="hero-token ${alternate?'hero-two-pose':''}" aria-label="${HEROES[hero].name}・${HERO_STYLES[form].name}" data-rest-src="${rest}" data-motion="${motion?.name||'idle'}" style="--hero-hue:${special?0:hue}deg;--move-x:${motion?.x||0}%;--move-y:${motion?.y||0}%"><img class="hero-pose" alt="" src="${frames?art(frames[0]):rest}">${alternate}</span>`;
 }
 function renderHeroSelect(){
  enterScreen('hero');
@@ -200,8 +264,9 @@ function relicIconHTML(id){return `<span class="relic-art relic-${id}" aria-hidd
 function updateHeader(){let stats=$('runStats'),tray=$('relicTray');$('mapButton').hidden=!state||state.screen==='map'||state.screen==='end';if(!state){stats.innerHTML='';tray.innerHTML='';return}stats.innerHTML=`<span><em>階層</em> <strong>${state.stage+1}-${Math.min(7,state.floor+1)}</strong></span>${state.screen==='battle'?'':`<span><em>HP</em> <strong>${state.hp}/${maxHp()}</strong></span>`}<span><em>資金</em> <strong>¤${state.gold}</strong></span><span><em>スタイル</em> <strong>${state.style?ELEMENT[state.style.el]+'／'+state.style.role:'未覚醒'}${specialStyle()?' + '+specialStyle().name:''}</strong></span>`;tray.innerHTML=`<button class="relic-tray-label" data-action="show-relics">レリック ${state.relics.length}</button>${state.relics.map(id=>`<button class="relic-slot" data-action="show-relics" title="${RELICS[id].name}：${RELICS[id].effect}" aria-label="${RELICS[id].name}：${RELICS[id].effect}">${relicIconHTML(id)}</button>`).join('')}`}
 function enterScreen(name){
  const app=$('app'),className='screen-'+name;
- if(app.className===className)return;
+ if(app.className===className){syncBgm();return;}
  app.className=className;
+ syncBgm();
  if(app.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    app.getAnimations().forEach(animation=>animation.cancel());
    app.animate([{opacity:.32,filter:'brightness(1.35)'},{opacity:1,filter:'brightness(1)'}],{duration:name==='battle'?480:340,easing:'ease-out'});
@@ -227,7 +292,7 @@ function intentFor(enemy){
  if(kind==='armor')return enemy.intent?.mode==='guard'?{mode:'row',index:row}:{mode:'guard'};
  return Math.random()<.72?{mode:'row',index:Math.random()<.6?row:Math.floor(enemy.pos/3)}:{mode:'column',index:Math.floor(Math.random()*3)};
 }
-function startBattle(type){heroMotion=null;battleEffects.clear();let opponents=enemyGroup(type).map((foe,i)=>({uid:i+1,id:foe.id,pos:foe.pos,hp:FOES[foe.id].hp+state.stage*6+(type==='boss'?0:Math.max(0,state.floor-2)*2),maxHp:FOES[foe.id].hp+state.stage*6+(type==='boss'?0:Math.max(0,state.floor-2)*2),guard:0,weak:0,vulnerable:0,intent:null,countdown:type==='elite'?2:3}));state.battle={type,phase:'player',turn:1,pos:5,energy:3+bonus('energy'),moves:bonus('move')+(state.style?.role==='機動'?1:0)+(specialStyle()?.kind==='speed'?1:0),ammo:0,charge:0,devices:[],guard:bonus('guard')+(hasRelic('guard')?2:0)+(specialStyle()?.kind==='fortress'?3:0),power:0,firstAttack:true,hand:[],draw:shuffled(state.deck.map(c=>({...c}))),discard:[],exhaust:[],enemies:opponents,log:[],supportUsed:false};opponents.forEach(e=>e.intent=intentFor(e));drawCards(5+(hasRelic('draw')?1:0));state.screen='battle';hoverCard=null;armedMoveIndex=null;log(`${opponents.map(e=>FOES[e.id].name).join(' と ')}が現れた。`);render()}
+function startBattle(type){heroMotion=null;battleEffects.clear();preloadHeroPoses(heroId());let opponents=enemyGroup(type).map((foe,i)=>({uid:i+1,id:foe.id,pos:foe.pos,hp:FOES[foe.id].hp+state.stage*6+(type==='boss'?0:Math.max(0,state.floor-2)*2),maxHp:FOES[foe.id].hp+state.stage*6+(type==='boss'?0:Math.max(0,state.floor-2)*2),guard:0,weak:0,vulnerable:0,intent:null,countdown:type==='elite'?2:3}));state.battle={type,phase:'player',turn:1,pos:5,energy:3+bonus('energy'),moves:bonus('move')+(state.style?.role==='機動'?1:0)+(specialStyle()?.kind==='speed'?1:0),ammo:0,charge:0,devices:[],guard:bonus('guard')+(hasRelic('guard')?2:0)+(specialStyle()?.kind==='fortress'?3:0),power:0,firstAttack:true,hand:[],draw:shuffled(state.deck.map(c=>({...c}))),discard:[],exhaust:[],enemies:opponents,log:[],supportUsed:false};opponents.forEach(e=>e.intent=intentFor(e));drawCards(5+(hasRelic('draw')?1:0));state.screen='battle';hoverCard=null;armedMoveIndex=null;log(`${opponents.map(e=>FOES[e.id].name).join(' と ')}が現れた。`);render()}
 function drawCards(n){let b=state.battle,before=b.hand.length;for(let i=0;i<n;i++){if(b.hand.length>=10)break;if(!b.draw.length){b.draw=shuffled(b.discard.splice(0));if(!b.draw.length)break}const card=b.draw.pop();bugCost(card);b.hand.push(card)}if(b.hand.length>before)playSfx('card-draw')}
 function enemyCell(e){return Math.floor(e.pos/3)*6+3+e.pos%3}
 function playerCell(){return Math.floor(state.battle.pos/3)*6+state.battle.pos%3}
@@ -272,8 +337,10 @@ function enemyBadge(enemy){
  return `<span class="enemy-intent ${count<=1?'intent-ready':''}" title="${title}" aria-label="${title}"><b>${count}</b><span>${guard?'◇':'⚡'} ${guard?8:enemyDamage(enemy)}</span>${enemy.guard?`<span class="enemy-guard">▰ ${enemy.guard}</span>`:''}</span>`;
 }
 function heroResource(){
- const b=state.battle,male=heroId()==='male',label=male?'弾':'チャージ',value=(male?b.ammo:b.charge)||0;
- return `<span class="hero-resource ${value?'resource-charged':''}">${label} <b>${male?`${value}/3`:value}</b></span>`;
+ const b=state.battle,male=heroId()==='male',ammo=b.ammo||0;
+ const rounds=male&&ammo>0?`<span class="hero-ammo" aria-label="装填済み ${ammo} / 3">${Array.from({length:ammo},()=>'<img src="assets/heroes/ammo-cartridge.webp" alt="">').join('')}</span>`:'';
+ const charge=!male?`<span class="hero-chip hero-charge" aria-label="シールドチャージ ${b.charge||0}">◇ <b>${b.charge||0}</b></span>`:'';
+ return `<span class="hero-resource"><span class="hero-chip hero-guard" aria-label="ガード ${b.guard||0}">ガード <b>${b.guard||0}</b></span>${rounds}${charge}</span>`;
 }
 function combatHp(hp,max,side){
  const value=Math.max(0,hp), fill=Math.min(100,value/max*100);
@@ -282,37 +349,61 @@ function combatHp(hp,max,side){
 function battleHTML(){
  let b=state.battle;
  return `<div class="battle-layout"><section class="battlefield" aria-label="戦闘盤">
- <div class="battle-top-hud"><div class="battle-vitals"><span class="battle-turn">ターン ${b.turn}</span><span>ガード <b>${b.guard}</b></span><span>${HERO_STYLES[heroStyle()].name}</span></div><div class="battle-hud-buttons"><button data-action="toggle-battle-log" aria-label="行動ログを表示">▤<small>ログ</small></button><button data-action="battle-board" aria-label="コアボードを表示">◇<small>コア</small></button><button data-action="battle-help" aria-label="遊び方を表示">☰<small>操作</small></button></div></div>
+ <div class="battle-top-hud"><div class="battle-vitals"><span class="battle-turn">ターン ${b.turn}</span><span>${HERO_STYLES[heroStyle()].name}</span></div><div class="battle-hud-buttons"><button data-action="toggle-battle-log" aria-label="行動ログを表示">▤<small>ログ</small></button><button data-action="battle-board" aria-label="コアボードを表示">◇<small>コア</small></button><button data-action="battle-help" aria-label="遊び方を表示">☰<small>操作</small></button></div></div>
  <div id="battleGrid" class="battle-grid"></div>
  <aside id="battleLog" class="battle-log-popover" hidden><h2>行動ログ</h2><div class="log">${b.log.map(x=>`<div>${x}</div>`).join('')}</div></aside></section>
  <div class="battle-bottom-hud"><div class="battle-resources"><div class="energy-diamond">◆ <strong>${b.energy}/3</strong></div><div>追加移動 <b>${b.moves}</b></div></div><section class="hand">${b.hand.length?b.hand.map(battleCardHTML).join(''):'<p class="muted">手札は空です。ターンを終了してください。</p>'}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
 }
 function showBattlePile(kind){let b=state?.battle;if(!b)return;let pile=kind==='draw'?b.draw:b.discard,title=kind==='draw'?'山札':'捨て札';openModal(`<h2>${title} <span class="mini">${pile.length}枚</span></h2><div class="deck-list">${pile.map(c=>`<div class="deck-item"><span class="tag ${CARD[c.id].el}">${cardLabel(c.id)}</span><b style="display:block;margin:5px 0">${cardName(c)}</b><small>${cardText(c)}</small></div>`).join('')||'<p class="muted">カードはありません。</p>'}</div>`)}
 function validMove(i,card){if(heroStyle()==='shadow')return !card&&ownCells.includes(i)&&i!==playerCell()&&!deviceAt(i);if(deviceAt(i))return false;let x=i%6,y=Math.floor(i/6),px=state.battle.pos%3,py=Math.floor(state.battle.pos/3);if(x>=3||Math.abs(x-px)+Math.abs(y-py)!==1)return false;if(!card)return true;let direction=x>px?'right':x<px?'left':y>py?'down':'up';return moveDirections(card).includes(direction)}
-function renderBattleGrid(){
+function renderBattleGrid(previewOnly=false){
  const grid=$('battleGrid');
  if(!grid)return;
  const b=state.battle,card=b.hand[armedMoveIndex??hoverCard],allowed=card&&cardAllowed(card);
  const d=allowed&&CARD[card.id],playable=d&&cardCost(card)<=b.energy;
  const target=playable?attackCells(card):new Set(), heroCell=playerCell();
- grid.innerHTML=Array.from({length:18},(_,cell)=>{
+ const forecastTile=cell=>{
    const x=cell%6,y=Math.floor(cell/6),own=x<3,player=cell===heroCell;
-   const e=b.enemies.find(enemy=>enemy.hp>0&&enemyCell(enemy)===cell);
-   const danger=own&&dangerAt(cell);
-   const urgent=danger&&b.enemies.some(enemy=>enemy.hp>0&&(enemy.countdown??3)<=1&&intentHits(enemy.intent,cell));
+   const enemy=b.enemies.find(unit=>unit.hp>0&&enemyCell(unit)===cell);
    const attack=!own&&target.has(cell);
    const deploy=playable&&d.deploy&&own&&!player&&!deviceAt(cell);
    const movement=own&&!deploy&&(card?allowed&&validMove(cell,card):(b.moves>0||heroStyle()==='shadow')&&validMove(cell,null));
    const skill=deploy||playable&&!d.pattern&&!d.deploy&&player;
-   const forecast=attack&&e&&d.damage?attackForecast(card,e):null;
+   const forecast=attack&&enemy&&d.damage?attackForecast(card,enemy):null;
    const arrow=cell%6>heroCell%6?'→':cell%6<heroCell%6?'←':cell>heroCell?'↓':'↑';
-   const label=`${own?'自':'敵'} ${y+1}-${own?x+1:x-2}${player?`、味方 HP ${state.hp}/${maxHp()}`:e?`、${FOES[e.id].name} HP ${e.hp}/${e.maxHp}`:''}${forecast?`、予測ダメージ ${forecast.hp}`:''}${movement?'、移動先':''}`;
+   const label=`${own?'自':'敵'} ${y+1}-${own?x+1:x-2}${player?`、味方 HP ${state.hp}/${maxHp()}`:enemy?`、${FOES[enemy.id].name} HP ${enemy.hp}/${enemy.maxHp}`:''}${forecast?`、予測ダメージ ${forecast.hp}`:''}${movement?'、移動先':''}`;
+   const movementMark=movement?`<span class="move-preview" aria-hidden="true">${card&&heroStyle()==='bug'?'?':arrow}</span>`:'';
+   const damageMark=forecast?`<span class="damage-preview ${forecast.hp>=enemy.hp?'lethal-preview':''}" aria-hidden="true">−${forecast.hp}</span>`:'';
+   return {own,player,enemy,attack,movement,skill,label,markup:movementMark+damageMark};
+ };
+ if(previewOnly&&grid.querySelectorAll){
+   const tiles=grid.querySelectorAll('[data-cell]');
+   if(tiles.length===18){
+     for(const tile of tiles){
+       const p=forecastTile(Number(tile.dataset.cell));
+       for(const [name,value] of [['target',p.attack],['hit-target',p.attack&&p.enemy],['move-target',p.movement],['skill-target',p.skill]])tile.classList.toggle(name,!!value);
+       tile.setAttribute('aria-label',p.label);
+       tile.querySelector('.tile-preview').innerHTML=p.markup;
+     }
+     return;
+   }
+ }
+ grid.innerHTML=Array.from({length:18},(_,cell)=>{
+   const {own,player,enemy:e,attack,movement,skill,label,markup}=forecastTile(cell);
+   const danger=own&&dangerAt(cell);
+   const urgent=danger&&b.enemies.some(enemy=>enemy.hp>0&&(enemy.countdown??3)<=1&&intentHits(enemy.intent,cell));
    const fx=(battleEffects.get(cell)||[]).map(({kind,label})=>`<span class="battle-fx fx-${kind}" aria-hidden="true">${label}</span>`).join('');
    const unit=player?heroToken()+heroResource()+combatHp(state.hp,maxHp(),'ally'):e?`<img class="enemy-character ${FOES[e.id].boss?'enemy-boss':''}" src="assets/enemies/${e.id}.webp" alt="">`+enemyBadge(e)+combatHp(e.hp,e.maxHp,'enemy'):deviceAt(cell)?'<img class="hero-device" src="assets/heroes/sentry.png" alt="セントリー">':'';
-   return `<button class="tile ${own?'':'enemy-side'} ${danger?'danger':''} ${urgent?'danger-ready':''} ${attack?'target':''} ${attack&&e?'hit-target':''} ${movement?'move-target':''} ${skill?'skill-target':''} ${player?'player-tile':''}" data-action="tile" data-cell="${cell}" aria-label="${label}">${unit}${movement?`<span class="move-preview" aria-hidden="true">${card&&heroStyle()==='bug'?'?':arrow}</span>`:''}${forecast?`<span class="damage-preview ${forecast.hp>=e.hp?'lethal-preview':''}" aria-hidden="true">−${forecast.hp}</span>`:''}${fx}</button>`;
+   return `<button class="tile ${own?'':'enemy-side'} ${danger?'danger':''} ${urgent?'danger-ready':''} ${attack?'target':''} ${attack&&e?'hit-target':''} ${movement?'move-target':''} ${skill?'skill-target':''} ${player?'player-tile':''}" data-action="tile" data-cell="${cell}" aria-label="${label}">${unit}<span class="tile-preview">${markup}</span>${fx}</button>`;
  }).join('');
  battleEffects.clear();
  heroMotion=null;
+}
+function updateCardPreview(){
+ for(const wrapper of document.querySelectorAll('.hand .battle-card:not(.drag-ghost)')){
+   wrapper.classList.toggle('move-armed',Number(wrapper.querySelector('.card').dataset.index)===armedMoveIndex);
+ }
+ renderBattleGrid(true);
 }
 function dropCard(index,i){let b=state.battle,c=b?.hand[index];if(!c||b.phase!=='player'||!cardAllowed(c))return false;const d=CARD[c.id];if(d.deploy&&ownCells.includes(i)&&i!==playerCell()&&!deviceAt(i)&&cardCost(c)<=b.energy){useCard(index,i);return true}if(i%6<3&&validMove(i,c)){armedMoveIndex=index;movePlayer(i);return true}if((CARD[c.id].pattern&&i%6>=3&&attackCells(c).has(i))||(!d.pattern&&!d.deploy&&i===playerCell())){if(cardCost(c)>b.energy){log('エネルギーが足りません。移動には使用できます。');render();return false}useCard(index);return true}return false}
 function movePlayer(i){let b=state.battle;if(!b||b.phase!=='player')return;const from=playerCell();const form=heroStyle();if(form==='shadow'&&armedMoveIndex===null&&validMove(i,null)){b.pos=ownCells.indexOf(i);animateHero('move',from);playSfx('move');render();return}const destination=()=>ownCells.indexOf(form==='bug'?pick(ownCells.filter(cell=>cell!==from&&!deviceAt(cell))):i);if(armedMoveIndex!==null){let c=b.hand[armedMoveIndex];if(!c||!cardAllowed(c)||!validMove(i,c)){log('このカードの矢印方向にある隣接マスを選んでください。');render();return}b.pos=destination();animateHero('move',from);playSfx('move');b.hand.splice(armedMoveIndex,1);b.discard.push(c);if(form==='bug')b.hand.forEach(bugCost);state.usage[CARD[c.id].el]=(state.usage[CARD[c.id].el]||0)+1;state.roleUsage['機動']=(state.roleUsage['機動']||0)+1;state.stats.cards++;log(`${cardName(c)}を移動に使用。`);armedMoveIndex=null;hoverCard=null;if(!advanceThreat(false))return;render();return}if(b.moves<1||!validMove(i,null)){log('移動カードを選択してください。追加移動があれば隣接マスを押せます。');render();return}b.pos=destination();animateHero('move',from);playSfx('move');b.moves--;log('追加移動を使用。');render()}
@@ -346,7 +437,7 @@ function enemyStrike(e){
      playSfx(loss?'hurt':'guard');
      battleEffect(playerCell(),loss?'damage':'guard',loss?`−${loss}`:'BLOCK');
      if(heroStyle()==='shield')b.charge=(b.charge||0)+raw-loss;
-     animateHero(loss?'hurt':'brace');
+     if(!heroMotion)animateHero(loss?'hurt':'brace');
      log(`${foe.name}の反撃：${loss}ダメージ。`);
    }else{
      battleEffect(playerCell(),'evade','DODGE');
@@ -412,29 +503,18 @@ function showHelp(){openModal(`<h2>遊び方</h2><ol class="help"><li>マップ�
 function eventResolve(action){switch(action){case 'event-card':state.deck.push(entry(pick(randomCards(1))));break;case 'event-hp':state.maxHp+=5;state.hp=Math.max(1,state.hp-8);break;case 'event-gold':addGold(85);state.hp=Math.max(1,state.hp-10);break;case 'event-heal':heal(12);break;case 'event-heal-small':heal(8);break;case 'event-piece':{let p=randomPiece();if(p)state.pieces.push(p);state.hp=Math.max(1,state.hp-6);break}case 'event-sell':addGold(55);break;case 'event-upgrade':showDeck('upgrade-event');return}finishNode()}
 function buy(action,index){let shop=state.shop;if(action==='buy-card'){if(state.gold<55||shop.bought.includes('c'+index))return;addGold(-55);state.deck.push(entry(shop.cards[index]));shop.bought.push('c'+index)}else if(action==='buy-piece'){if(state.gold<90||shop.bought.includes('piece')||!shop.piece)return;addGold(-90);state.pieces.push(shop.piece);shop.bought.push('piece')}else if(action==='buy-relic'){if(state.gold<115||shop.bought.includes('relic')||!shop.relic)return;addGold(-115);addRelic(shop.relic);shop.bought.push('relic')}render();save()}
 function onDeckSelect(index,mode){if(mode==='view')return;if(mode==='upgrade'||mode==='upgrade-event'){if(state.deck[index].up)return;state.deck[index].up=1;closeModal();if(mode==='upgrade-event')finishNode();else finishRest()}else if(mode==='remove'){state.deck.splice(index,1);state.shop.removed=true;addGold(-75);closeModal();render();save()}}
-const sfxButton = $('sfxButton');
-function updateSfxButton() {
-  sfxButton.textContent = sfxMuted ? '効果音 OFF' : '効果音 ON';
-  sfxButton.setAttribute?.('aria-pressed', String(!sfxMuted));
-}
-sfxButton.onclick = () => {
-  sfxMuted = !sfxMuted;
-  localStorage.setItem('patch-rift-sfx-muted', sfxMuted ? '1' : '0');
-  updateSfxButton();
-  if (sfxMuted) {
-    for (const player of sfxPlayers.values()) player.pause();
-  } else playSfx('ui-confirm');
-};
-updateSfxButton();
+$('audioButton').onclick=openAudioSettings;
+document.addEventListener('click',startAudio,{capture:true});
+document.addEventListener('keydown',startAudio,{capture:true});
 $('deckButton').onclick=()=>showDeck();$('boardButton').onclick=showBoard;$('helpButton').onclick=showHelp;$('modalClose').onclick=closeModal;
 let cardDrag=null,suppressCardClick=false;
 function finishCardDrag(){if(!cardDrag)return;cardDrag.ghost?.remove();cardDrag.source?.classList.remove('drag-source');document.querySelectorAll('.tile.drop-hover').forEach(t=>t.classList.remove('drop-hover'));cardDrag=null}
 document.addEventListener('pointerdown',e=>{let card=e.target.closest('.screen-battle .hand [data-action="select-card"]');if(!card||e.button!==0||state?.battle?.phase!=='player')return;cardDrag={index:+card.dataset.index,startX:e.clientX,startY:e.clientY,source:card,ghost:null}});
-document.addEventListener('pointermove',e=>{if(!cardDrag)return;let d=cardDrag;if(!d.ghost&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>7){d.ghost=d.source.closest('.battle-card').cloneNode(true);d.ghost.classList.add('drag-ghost');d.source.closest('.hand').append(d.ghost);d.source.classList.add('drag-source');armedMoveIndex=d.index;playSfx('card-select');hoverCard=null;renderBattleGrid()}if(d.ghost){d.ghost.style.left=`${e.clientX}px`;d.ghost.style.top=`${e.clientY}px`;document.querySelectorAll('.tile.drop-hover').forEach(t=>t.classList.remove('drop-hover'));let tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('#battleGrid [data-cell]');if(tile)tile.classList.add('drop-hover');e.preventDefault()}});
-document.addEventListener('pointerup',e=>{if(!cardDrag)return;let d=cardDrag,dragged=!!d.ghost,tile=dragged?document.elementFromPoint(e.clientX,e.clientY)?.closest('#battleGrid [data-cell]'):null;finishCardDrag();if(dragged){suppressCardClick=true;setTimeout(()=>suppressCardClick=false,0);if(tile&&dropCard(d.index,+tile.dataset.cell))return;playSfx('ui-error');armedMoveIndex=null;hoverCard=null;renderBattleGrid();document.querySelectorAll('.battle-card.move-armed').forEach(c=>c.classList.remove('move-armed'))}});
+document.addEventListener('pointermove',e=>{if(!cardDrag)return;let d=cardDrag;if(!d.ghost&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>7){d.ghost=d.source.closest('.battle-card').cloneNode(true);d.ghost.classList.add('drag-ghost');d.source.closest('.hand').append(d.ghost);d.source.classList.add('drag-source');armedMoveIndex=d.index;playSfx('card-select');hoverCard=null;updateCardPreview()}if(d.ghost){d.ghost.style.left=`${e.clientX}px`;d.ghost.style.top=`${e.clientY}px`;document.querySelectorAll('.tile.drop-hover').forEach(t=>t.classList.remove('drop-hover'));let tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('#battleGrid [data-cell]');if(tile)tile.classList.add('drop-hover');e.preventDefault()}});
+document.addEventListener('pointerup',e=>{if(!cardDrag)return;let d=cardDrag,dragged=!!d.ghost,tile=dragged?document.elementFromPoint(e.clientX,e.clientY)?.closest('#battleGrid [data-cell]'):null;finishCardDrag();if(dragged){suppressCardClick=true;setTimeout(()=>suppressCardClick=false,0);if(tile&&dropCard(d.index,+tile.dataset.cell))return;playSfx('ui-error');armedMoveIndex=null;hoverCard=null;updateCardPreview()}});
 document.addEventListener('pointercancel',()=>{finishCardDrag();armedMoveIndex=null;if(state?.screen==='battle')renderBattleGrid()});
-document.addEventListener('click',e=>{let button=e.target.closest('[data-action]');if(!button)return;let action=button.dataset.action,index=+button.dataset.index;if(action==='select-card'&&suppressCardClick){suppressCardClick=false;return}switch(action){case 'new-run':playSfx('ui-confirm');closeModal();renderHeroSelect();break;case 'choose-hero':if(Object.hasOwn(HEROES,button.dataset.hero))newRun(button.dataset.hero);break;case 'show-map':if(state&&state.screen!=='map'){openModal(`<div class="route-preview">${mapHTML(true)}</div>`);const sc=$('mapScroll');if(sc)sc.scrollTop=sc.scrollHeight}break;case 'to-title':state=null;render();break;case 'show-relics':showRelics();break;case 'continue':loadRun();break;case 'node':enterNode(+button.dataset.floor,+button.dataset.lane);break;case 'tile':if(armedMoveIndex!==null){if(!dropCard(armedMoveIndex,+button.dataset.cell)){playSfx('ui-error');log('光るマスへカードを置いてください。')}}else if(+button.dataset.cell%6<3)movePlayer(+button.dataset.cell);break;case 'select-card':armedMoveIndex=armedMoveIndex===index?null:index;if(armedMoveIndex!==null)playSfx('card-select');hoverCard=null;render();break;case 'toggle-battle-log':{let panel=document.getElementById('battleLog');panel.hidden=!panel.hidden;break}case 'battle-board':showBoard();break;case 'battle-help':showHelp();break;case 'battle-draw':showBattlePile('draw');break;case 'battle-discard':showBattlePile('discard');break;case 'end-turn':endTurn();break;case 'reward-card':resolveReward(index);break;case 'choose-relic':chooseRelic(button.dataset.relic);break;case 'reward-skip':resolveReward(null);break;case 'rest-heal':heal(Math.ceil(maxHp()*.3));finishRest();break;case 'rest-upgrade':showDeck('upgrade');break;case 'buy-card':case 'buy-piece':case 'buy-relic':buy(action,index);break;case 'shop-remove':if(state.gold>=75&&!state.shop.removed)showDeck('remove');break;case 'leave-node':finishNode();break;case 'event-card':case 'event-hp':case 'event-gold':case 'event-heal':case 'event-heal-small':case 'event-piece':case 'event-sell':case 'event-upgrade':eventResolve(action);break;case 'choose-style':chooseStyle(button.dataset.element,button.dataset.role);break;case 'deck-select':onDeckSelect(index,button.dataset.mode);break;case 'board-pick':boardSelection=index;boardRotation=0;refreshBoard();break;case 'board-rotate':if(boardSelection!==null){boardRotation=(boardRotation+1)%4;refreshBoard()}break;case 'board-clear':state.boardPlaced=[];refreshBoard();save();break}});
-document.addEventListener('mouseover',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&state?.screen==='battle'&&!cardDrag?.ghost){let i=+b.dataset.index;if(i!==hoverCard){hoverCard=i;renderBattleGrid()}}});
-document.addEventListener('mouseout',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&!b.contains(e.relatedTarget)&&state?.screen==='battle'&&!cardDrag?.ghost){hoverCard=null;renderBattleGrid()}});
+document.addEventListener('click',e=>{let button=e.target.closest('[data-action]');if(!button)return;let action=button.dataset.action,index=+button.dataset.index;if(action==='select-card'&&suppressCardClick){suppressCardClick=false;return}switch(action){case 'new-run':playSfx('ui-confirm');closeModal();renderHeroSelect();break;case 'choose-hero':if(Object.hasOwn(HEROES,button.dataset.hero))newRun(button.dataset.hero);break;case 'show-map':if(state&&state.screen!=='map'){openModal(`<div class="route-preview">${mapHTML(true)}</div>`);const sc=$('mapScroll');if(sc)sc.scrollTop=sc.scrollHeight}break;case 'to-title':state=null;render();break;case 'show-relics':showRelics();break;case 'continue':loadRun();break;case 'node':enterNode(+button.dataset.floor,+button.dataset.lane);break;case 'tile':if(armedMoveIndex!==null){if(!dropCard(armedMoveIndex,+button.dataset.cell)){playSfx('ui-error');log('光るマスへカードを置いてください。')}}else if(+button.dataset.cell%6<3)movePlayer(+button.dataset.cell);break;case 'select-card':armedMoveIndex=armedMoveIndex===index?null:index;if(armedMoveIndex!==null)playSfx('card-select');hoverCard=null;updateCardPreview();break;case 'toggle-battle-log':{let panel=document.getElementById('battleLog');panel.hidden=!panel.hidden;break}case 'battle-board':showBoard();break;case 'battle-help':showHelp();break;case 'battle-draw':showBattlePile('draw');break;case 'battle-discard':showBattlePile('discard');break;case 'end-turn':endTurn();break;case 'reward-card':resolveReward(index);break;case 'choose-relic':chooseRelic(button.dataset.relic);break;case 'reward-skip':resolveReward(null);break;case 'rest-heal':heal(Math.ceil(maxHp()*.3));finishRest();break;case 'rest-upgrade':showDeck('upgrade');break;case 'buy-card':case 'buy-piece':case 'buy-relic':buy(action,index);break;case 'shop-remove':if(state.gold>=75&&!state.shop.removed)showDeck('remove');break;case 'leave-node':finishNode();break;case 'event-card':case 'event-hp':case 'event-gold':case 'event-heal':case 'event-heal-small':case 'event-piece':case 'event-sell':case 'event-upgrade':eventResolve(action);break;case 'choose-style':chooseStyle(button.dataset.element,button.dataset.role);break;case 'deck-select':onDeckSelect(index,button.dataset.mode);break;case 'board-pick':boardSelection=index;boardRotation=0;refreshBoard();break;case 'board-rotate':if(boardSelection!==null){boardRotation=(boardRotation+1)%4;refreshBoard()}break;case 'board-clear':state.boardPlaced=[];refreshBoard();save();break}});
+document.addEventListener('mouseover',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&state?.screen==='battle'&&!cardDrag?.ghost){let i=+b.dataset.index;if(i!==hoverCard){hoverCard=i;renderBattleGrid(true)}}});
+document.addEventListener('mouseout',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&!b.contains(e.relatedTarget)&&state?.screen==='battle'&&!cardDrag?.ghost){hoverCard=null;renderBattleGrid(true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 render();

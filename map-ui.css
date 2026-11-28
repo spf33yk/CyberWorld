@@ -7,3 +7,18 @@
 .route-top-caption,.route-bottom-caption{position:absolute;left:50%;transform:translateX(-50%);color:#46696b;font-family:Georgia,"Yu Mincho",serif;font-weight:700;letter-spacing:.2em;font-size:11px;white-space:nowrap}.route-top-caption{top:10px}.route-bottom-caption{bottom:11px}.route-legend{margin:60px 0 0 5px;width:150px;padding:17px 13px 20px;background:#cadbdd;color:#354646;border:4px solid #94b2b8;clip-path:polygon(3% 0,97% 1%,100% 97%,4% 100%,0 93%);box-shadow:0 10px 22px #0008}.route-legend h2{font-family:Georgia,"Yu Mincho",serif;font-size:17px;margin:0 0 10px;color:#344d50}.route-legend>div{display:flex;align-items:center;gap:8px;font-size:12px;margin:8px 0;font-weight:700}.route-legend p{font-size:10px;line-height:1.4;margin:12px 0 0}.legend-glyph{display:grid;place-items:center;width:22px;height:22px;border:1px solid #829b9a;border-radius:50%;font-size:14px}.legend-glyph.shop{color:#3e833c}.legend-glyph.rest{color:#a54a4a}.legend-glyph.event{color:#aa8a20}.legend-glyph.elite,.legend-glyph.boss{color:#9e3c45}
 @media(max-width:800px){.route-layout{grid-template-columns:45px minmax(260px,1fr) 82px;gap:2px}.route-legend{width:80px;padding:11px 5px;margin:45px 0 0}.route-legend h2{font-size:12px}.route-legend>div{font-size:9px;gap:3px}.legend-glyph{width:17px;height:17px;font-size:10px}.route-legend p{font-size:8px}.map-back{width:38px;height:32px;font-size:22px}.route-scroll{height:calc(100vh - 155px)}.route-node{width:40px;height:40px}.route-node .route-glyph{font-size:19px}.route-node.boss{width:50px;height:50px}}
 @media(max-width:540px){.screen-map{padding:0}.route-layout{grid-template-columns:34px minmax(250px,1fr) 57px}.route-legend{width:57px;padding:7px 3px}.route-legend>div{font-size:0;justify-content:center}.legend-glyph{width:23px;height:23px;font-size:15px}.route-legend p{display:none}.route-left p{font-size:8px}.route-left strong{font-size:11px}.map-back{width:29px;height:28px;font-size:17px;margin-top:35vh}.relic-tray{padding:2px 7px}.relic-tray-label{font-size:10px}.route-paper{background-size:100% 100%}}
+.screen-map{background:#071521;color:#bce2ed}
+.map-screen-header{background:linear-gradient(#091b2a,#091421)}
+.map-screen-header h1{color:#c9f5ff}
+.route-scroll{background:#061521;box-shadow:0 0 24px #39a9cc44}
+.route-paper{background:#0a2034 url('assets/route-cyber-network.webp') center/100% 100% no-repeat;box-shadow:inset 0 0 30px #071522}
+.route-line{stroke:#8dc5d5;opacity:.65}
+.route-line.visited{stroke:#62eee0;opacity:1}
+.route-line.upcoming{stroke:#ffd486;opacity:1}
+.route-node,.route-node.fight{background:#0c2639f2;color:#c7eff5;border-color:#649caa;box-shadow:0 0 9px #448ba852}
+.route-node.event{color:#ffd48a}.route-node.shop{color:#a2efb5}.route-node.rest{color:#ffa68e}
+.route-node.elite,.route-node.boss{color:#ff9fbc}
+.route-node-label{background:#102b3bf2;color:#e4faff;border-color:#78bfd2}
+.route-legend{background:#0c2234;color:#c2e5ee;border-color:#427382;clip-path:none}
+.route-legend h2{color:#def8ff}
+.route-left{color:#a5c7d3}

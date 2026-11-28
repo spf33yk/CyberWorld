@@ -8,6 +8,14 @@
   box-shadow:0 2px 7px #0009;
 }
 .hero-resource.resource-charged{border-color:#7cf2ff;color:#8af1ff;box-shadow:0 0 8px #34adcf70}
+.hero-resource{display:flex;align-items:center;gap:5px;padding:3px 5px}
+.hero-chip{display:inline-flex;align-items:center;gap:3px;padding:1px 3px;color:#d6f4fc}
+.hero-charge{color:#86eaff}.hero-ammo{display:flex;align-items:center;gap:2px}
+.hero-ammo img{display:block;width:11px;height:17px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 3px #3fe4ff)}
+.hero-token[data-motion="reload"]+.hero-resource .hero-ammo{animation:ammo-in .32s .42s ease-out both}
+.audio-settings{display:grid;grid-template-columns:max-content minmax(75px,1fr) 48px;gap:16px 12px;align-items:center}
+.audio-settings input{width:100%;accent-color:#77e7ff}
+.audio-settings output{text-align:right;font-variant-numeric:tabular-nums;color:#c3efff}
 .enemy-intent{
   top:4px;right:4px;display:flex;align-items:center;gap:5px;padding:2px 5px 2px 2px;
   border:1px solid #e5a269;border-radius:4px;background:#301a2cee;color:#ffe3bd;
@@ -45,12 +53,20 @@
 .battle-fx:is(.fx-burst,.fx-fade){animation:impact-flash .42s ease-out both}
 .battle-fx.fx-burst{background:linear-gradient(120deg,transparent,#ff744886,transparent);box-shadow:inset 0 0 15px #ff905e}
 .battle-fx.fx-fade{background:linear-gradient(90deg,transparent,#8af9ff7a,transparent)}
+.battle-fx{animation-duration:1.05s;animation-delay:.12s}
+.battle-fx:is(.fx-shot,.fx-impact,.fx-damage)::before{animation-duration:.54s;animation-delay:.06s}
+.battle-fx:is(.fx-slash,.fx-follow)::before{animation-duration:.47s;animation-delay:.14s}
+.battle-fx.fx-follow,.battle-fx.fx-follow::before{animation-delay:.34s}
+.battle-fx:is(.fx-reload,.fx-charge,.fx-guard,.fx-arrival)::before{animation-duration:.73s;animation-delay:.10s}
+.battle-fx:is(.fx-burst,.fx-fade){animation-duration:.7s;animation-delay:0s}
 @keyframes combat-pop{0%{opacity:0;transform:translateY(8%)}18%{opacity:1}72%{opacity:1}100%{opacity:0;transform:translateY(-35%)}}
 @keyframes impact-flash{0%{opacity:.9;scale:.65}100%{opacity:0;scale:1.2}}
 @keyframes combat-ring{0%{opacity:.9;scale:.55}100%{opacity:0;scale:1.2}}
 @keyframes intent-pulse{to{filter:brightness(1.38)}}
+@keyframes ammo-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(max-width:700px){
   .hero-resource{bottom:221%;padding:2px 4px;font-size:9px}
+  .hero-ammo img{width:8px;height:12px}
   .enemy-intent{font-size:8px;gap:2px;top:2px;right:2px;padding:1px 2px}
   .enemy-intent b{min-width:10px;padding:1px}
   .move-preview{width:20px;height:20px;font-size:15px}
@@ -60,4 +76,5 @@
   .enemy-intent.intent-ready,.screen-battle .battle-grid .tile.danger-ready::before{animation:none}
   .battle-fx,.battle-fx::before{animation:none!important}
   .battle-fx{display:none}
+  .hero-token[data-motion="reload"]+.hero-resource .hero-ammo{animation:none}
 }

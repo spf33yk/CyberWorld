@@ -34,3 +34,22 @@
 @keyframes hero-packet{to{transform:translateX(170%);opacity:0}}
 @keyframes hero-ring{to{transform:scale(1.75);opacity:0}}
 @media(prefers-reduced-motion:reduce){.hero-token img{animation-duration:.001s!important}.hero-token::after{display:none}}
+.hero-token .hero-pose-secondary{position:absolute;inset:0;opacity:0;animation:none}
+.hero-token[data-motion="sword"].hero-two-pose .hero-pose{animation:hero-windup .94s ease-in-out both}
+.hero-token[data-motion="sword"].hero-two-pose .hero-pose-secondary{animation:hero-cut .94s ease-out both}
+.hero-token[data-motion="shield"].hero-two-pose .hero-pose{animation:hero-windup .88s ease-in-out both}
+.hero-token[data-motion="shield"].hero-two-pose .hero-pose-secondary{animation:hero-brace-pose .88s ease-out both}
+.hero-token[data-motion="gun"] .hero-pose{animation:hero-recoil .76s ease-out both}
+.hero-token[data-motion="reload"] .hero-pose{animation:hero-seat-magazine .98s ease-in-out both}
+.hero-token[data-motion="mech"] .hero-pose{animation:hero-deploy-pose .88s ease-in-out both}
+.hero-token[data-motion="hurt"] .hero-pose{animation:hero-hurt .63s ease-out both}
+.hero-token[data-motion="move"] .hero-pose{animation:hero-dash .46s cubic-bezier(.2,.7,.25,1) both}
+.hero-token[data-motion="impact"] .hero-pose{animation:hero-slash .7s ease-out both}
+.hero-token[data-motion="brace"] .hero-pose{animation:hero-guard .75s ease-out both}
+@keyframes hero-windup{0%{transform:none;opacity:1}29%{transform:translateX(-9%) scaleY(.97);opacity:1}32%,100%{opacity:0}}
+@keyframes hero-cut{0%,29%{opacity:0;transform:translateX(-5%)}32%{opacity:1;transform:translateX(13%)}65%{opacity:1;transform:translateX(9%)}100%{opacity:1;transform:none}}
+@keyframes hero-brace-pose{0%,29%{opacity:0;transform:translateX(-7%)}32%{opacity:1;transform:translateX(6%);filter:brightness(1.5)}62%,100%{opacity:1;transform:none}}
+@keyframes hero-recoil{0%,20%{transform:none}29%{transform:translateX(-9%) rotate(-4deg);filter:brightness(1.5)}50%{transform:translateX(-5%)}100%{transform:none}}
+@keyframes hero-seat-magazine{0%{transform:translateY(3%) rotate(3deg)}37%{transform:translateY(-2%) rotate(-3deg)}54%{filter:brightness(1.55)}80%,100%{transform:none}}
+@keyframes hero-deploy-pose{0%{transform:scaleY(.98)}36%{transform:translateX(5%);filter:brightness(1.35)}68%{transform:translateX(4%)}100%{transform:none}}
+@keyframes hero-dash{0%{opacity:.45;transform:translate(var(--move-x,0%),var(--move-y,0%)) skewX(-8deg)}55%{opacity:1}83%{transform:scaleY(.97)}100%{transform:none}}
