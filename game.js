@@ -13,16 +13,40 @@ function loadAudioLevels(){
  }catch{return {...audioDefaults}}
 }
 const audioLevels=loadAudioLevels();
+const bgmPlayers=new Map();
 let bgmPlayer=null, bgmTrack=null, audioStarted=false;
+function nextBgm(){
+ if(bgmTrack==='freezing-crisis')return 'confusing-maze';
+ if(bgmTrack==='confusing-maze')return state?.floor>=5?'underworld':'speed';
+ return 'confusing-maze';
+}
+function warmNextBgm(){
+ if(audioLevels.music&&!navigator.connection?.saveData)getBgmPlayer(nextBgm());
+}
+function getBgmPlayer(track){
+ let player=bgmPlayers.get(track);
+ if(player)return player;
+ player=new Audio();
+ player.loop=true;
+ player.preload='auto';
+ player.addEventListener('canplay',()=>{if(player===bgmPlayer)warmNextBgm()},{once:true});
+ player.src='assets/bgm/'+track+'.mp3?v=web96';
+ bgmPlayers.set(track,player);
+ return player;
+}
 function syncBgm(){
- if(!audioStarted||typeof Audio==='undefined')return;
+ if(typeof Audio==='undefined')return;
+ if(!audioLevels.music){bgmPlayer?.pause();return}
  const screen=$('app').className;
  const track=screen==='screen-battle'?(state?.battle?.type==='boss'?'underworld':'speed'):['screen-title','screen-hero','screen-end'].includes(screen)?'freezing-crisis':'confusing-maze';
- if(!bgmPlayer){bgmPlayer=new Audio();bgmPlayer.loop=true;bgmPlayer.preload='none';}
- if(bgmTrack!==track){bgmTrack=track;bgmPlayer.src='assets/bgm/'+track+'.mp3';}
+ if(bgmTrack!==track){
+   bgmPlayer?.pause();
+   bgmPlayer=getBgmPlayer(track);
+   bgmTrack=track;
+ }
  bgmPlayer.volume=audioLevels.music/100;
- if(!audioLevels.music)bgmPlayer.pause();
- else if(bgmPlayer.paused)bgmPlayer.play().catch(()=>{});
+ if(audioStarted&&bgmPlayer.paused)bgmPlayer.play().catch(()=>{});
+ if(bgmPlayer.readyState>=2)warmNextBgm();
 }
 function startAudio(){
  if(audioStarted)return;
