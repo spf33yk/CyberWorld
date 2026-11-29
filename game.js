@@ -240,6 +240,8 @@ Object.assign(CARD,{
  element_blade:{hero:'male',family:'sword',art:'assets/cards/element_blade.webp',name:'エレメントブレード',el:'neutral',cost:2,role:'攻撃',damage:32,pattern:'enemyfield',synthesis:true,text:'敵陣全体に32ダメージ。'},
  rail_burst:{hero:'male',family:'gun',art:'assets/cards/rail_burst.webp',name:'レールバースト',el:'bolt',cost:2,role:'攻撃',damage:15,pattern:'line5',reload:true,synthesis:true,text:'前方5マスに15ダメージ。射撃後に弾を3発装填。'},
  aegis_counter:{hero:'female',family:'shield',art:'assets/cards/aegis_counter.webp',name:'イージスカウンター',el:'water',cost:2,role:'攻撃',damage:14,pattern:'wide',counter:true,guard:7,synthesis:true,text:'前方3列に14ダメージ。全チャージを威力に加算し、ガード7。'},
+ force_edge:{hero:'male',family:'sword',art:'assets/cards/breach_slash.webp',name:'フォースエッジ',el:'neutral',cost:1,role:'攻撃',damage:5,pattern:'line3',knockback:true,text:'前方3マスに5ダメージ。HPに命中した敵を奥へ1マス押す。'},
+ repulse_wave:{hero:'female',family:'shield',art:'assets/cards/rebound.webp',name:'リパルスウェーブ',el:'water',cost:1,role:'攻撃',damage:5,pattern:'line3',knockback:true,text:'前方3マスに5ダメージ。HPに命中した敵を奥へ1マス押す。'},
  arc_edge:{hero:'male',family:'sword',art:'assets/cards/lightning_sword.webp',name:'アークエッジ',el:'bolt',cost:1,role:'攻撃',damage:6,pattern:'cross',weak:1,text:'前方の十字範囲に6ダメージ。弱体1。'},
  pulse_round:{hero:'male',family:'gun',art:'assets/cards/scatter_shot.webp',name:'パルス弾',el:'water',cost:1,role:'攻撃',damage:6,pattern:'line5',text:'前方5マスに6ダメージ。装填で威力+2。'},
  capacitor_wall:{hero:'female',family:'shield',art:'assets/cards/charge_vent.webp',name:'蓄電ウォール',el:'bolt',cost:1,role:'防御',guard:6,charge:2,text:'ガードを6得る。チャージ+2。'},
@@ -347,10 +349,10 @@ function hitEnemy(enemy,amount,label,kind='impact'){
  log(`${label}：${FOES[enemy.id].name}に${loss}ダメージ。`);
  return loss;
 }
-function recoilEnemy(enemy,damage){
+function recoilEnemy(enemy,damage,knockback=false){
  if(!damage||enemy.hp<=0)return;
  const next=enemy.pos+1;
- const canPush=enemy.pos%3<2&&!state.battle.enemies.some(other=>other.hp>0&&other.pos===next);
+ const canPush=knockback&&enemy.pos%3<2&&!state.battle.enemies.some(other=>other.hp>0&&other.pos===next);
  if(canPush)enemy.pos=next;
  battleEffect(enemyCell(enemy),canPush?'recoil-back':'recoil');
 }
@@ -527,7 +529,7 @@ const NODE_LABEL={fight:['⚔','通常戦'],elite:['✦','強敵'],rest:['✚','
 const STAGE_NAMES=['途切れた街路','逆流する記録庫','原点プロトコル'];
 const SAVE_KEY='patch-rift-run-v2';
 let state=null,hoverCard=null,armedMoveIndex=null,boardSelection=null,boardRotation=0;
-const MOVE_DIRS={attack:['up','down','right'],skill:['up','down','left'],power:[]};
+const MOVE_DIRS={attack:['up','right'],skill:['down','right'],power:[]};
 const DIR_ICON={up:'↑',down:'↓',left:'←',right:'→'};
 const moveDirections=c=>MOVE_DIRS[cardType(CARD[c.id])];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -686,14 +688,22 @@ function mapHTML(preview=false){
 }
 function enterNode(f,lane){if(state.screen!=='map'||f!==state.floor||!state.map[f]?.[lane]||(f>0&&!state.edges[f-1]?.[state.lane]?.includes(lane)))return;state.lane=lane;state.path[f]=lane;let type=state.map[f][lane];state.currentNode=type;if(['fight','elite','boss'].includes(type))startBattle(type);else if(type==='rest'){state.screen='rest';render();save()}else if(type==='shop'){state.shop=generateShop();state.screen='shop';render();save()}else{state.event=generateEvent();state.screen='event';render();save()}}
 function finishNode(){state.currentNode=null;state.floor++;if(state.floor>=7){state.screen='style';state.floor=7}else state.screen='map';render();save()}
-function enemyGroup(type){let stage=state.stage;if(type==='boss')return [{id:['warden','phantom','origin'][stage],pos:4}];let common=stage===0?['mote','jelly','sparkbug','shard']:stage===1?['jelly','ember','sparkbug','shard']:['ember','sparkbug','mote','shard'];if(type==='elite')return [{id:pick(stage===0?['sentinel','hunter']:['hunter','sentinel']),pos:4}];let first=stage===0&&state.floor===0?['mote','jelly','shard'][state.lane]:pick(common);if(state.floor>=2&&Math.random()<.5)return [{id:first,pos:3},{id:pick(common),pos:5}];return [{id:first,pos:4}]}
+function enemyGroup(type){let stage=state.stage;if(type==='boss')return [{id:['warden','phantom','origin'][stage],pos:4}];let common=stage===0?['mote','jelly','sparkbug','shard']:stage===1?['jelly','ember','sparkbug','shard']:['ember','sparkbug','mote','shard'];if(type==='elite')return [{id:pick(stage===0?['sentinel','hunter']:['hunter','sentinel']),pos:4}];let first=stage===0&&state.floor===0?(['mote','jelly','shard','sparkbug'][state.lane]??pick(common)):pick(common);if(state.floor>=2&&Math.random()<.5)return [{id:first,pos:3},{id:pick(common),pos:5}];return [{id:first,pos:4}]}
 function intentFor(enemy){
- const b=state.battle,kind=FOES[enemy.id].behavior;
+ const b=state.battle;
  const row=Math.floor(b.pos/3),column=b.pos%3;
- if(kind==='sweep')return {mode:'row',index:row};
- if(kind==='dodge')return {mode:'column',index:column};
- if(kind==='armor')return enemy.intent?.mode==='guard'?{mode:'row',index:row}:{mode:'guard'};
- return Math.random()<.72?{mode:'row',index:Math.random()<.6?row:Math.floor(enemy.pos/3)}:{mode:'column',index:Math.floor(Math.random()*3)};
+ const patterns={
+   mote:['row','spot'],jelly:['column','cross'],shard:['guard','row','diagonal'],
+   sparkbug:['cross','column','spot'],ember:['corners','row','spot'],
+   sentinel:['guard','cross','column'],hunter:['diagonal','spot','row'],
+   warden:['row','cross','corners'],phantom:['diagonal','column','cross'],origin:['cross','corners','diagonal']
+ };
+ const sequence=patterns[enemy.id]||['row','column'];
+ const step=enemy.intentStep??sequence.indexOf(enemy.intent?.mode);
+ enemy.intentStep=(step+1)%sequence.length;
+ const mode=sequence[enemy.intentStep];
+ const index=mode==='row'?row:mode==='column'?column:mode==='diagonal'?pick([0,1]):ownCells[b.pos];
+ return {mode,index};
 }
 function startBattle(type){heroMotion=null;battleEffects.clear();preloadHeroPoses(heroId());let opponents=enemyGroup(type).map((foe,i)=>({uid:i+1,id:foe.id,pos:foe.pos,hp:FOES[foe.id].hp+state.stage*6+(type==='boss'?0:Math.max(0,state.floor-2)*2),maxHp:FOES[foe.id].hp+state.stage*6+(type==='boss'?0:Math.max(0,state.floor-2)*2),guard:0,weak:0,vulnerable:0,intent:null,countdown:type==='elite'?2:3}));state.battle={type,phase:'player',turn:1,pos:5,energy:3+bonus('energy'),moves:bonus('move')+(state.style?.role==='機動'?1:0)+(specialStyle()?.kind==='speed'?1:0),ammo:0,charge:0,devices:[],guard:bonus('guard')+(hasRelic('guard')?2:0)+(specialStyle()?.kind==='fortress'?3:0),power:0,firstAttack:true,hand:[],draw:shuffled(state.deck.map(c=>({...c}))),discard:[],exhaust:[],enemies:opponents,log:[],supportUsed:false};opponents.forEach(e=>e.intent=intentFor(e));drawCards(5+(hasRelic('draw')?1:0));state.screen='battle';hoverCard=null;armedMoveIndex=null;log(`${opponents.map(e=>FOES[e.id].name).join(' と ')}が現れた。`);render()}
 function drawCards(n){let b=state.battle,before=b.hand.length;for(let i=0;i<n;i++){if(b.hand.length+(b.synthesisSlots?.length||0)>=10)break;if(!b.draw.length){b.draw=shuffled(b.discard.splice(0));if(!b.draw.length)break}const card=b.draw.pop();bugCost(card);b.hand.push(card)}if(b.hand.length>before)playSfx('card-draw')}
@@ -728,7 +738,17 @@ function battleEffect(cell,kind,label=''){
 }
 function enemyDamage(enemy){return Math.max(1,FOES[enemy.id].dmg+state.stage*2-(enemy.weak?3:0))}
 function intentHits(intent,cell){
- return intent?.mode==='row'?intent.index===Math.floor(cell/6):intent?.mode==='column'&&intent.index===cell%6;
+ if(!ownCells.includes(cell)||!intent)return false;
+ const row=Math.floor(cell/6),column=cell%6;
+ switch(intent.mode){
+   case 'row':return row===intent.index;
+   case 'column':return column===intent.index;
+   case 'spot':return cell===intent.index;
+   case 'cross':return row===Math.floor(intent.index/6)||column===intent.index%6;
+   case 'corners':return row!==1&&column!==1;
+   case 'diagonal':return intent.index===0?row===column:row+column===2;
+   default:return false;
+ }
 }
 function dangerAt(cell){
  return ownCells.includes(cell)&&state.battle.enemies.some(e=>e.hp>0&&intentHits(e.intent,cell));
@@ -737,8 +757,9 @@ function enemyBadge(enemy){
  const count=enemy.countdown??3;
  const guard=enemy.intent.mode==='guard';
  const amount=guard?'ガード8':`${enemyDamage(enemy)}ダメージ`;
- const title=`${FOES[enemy.id].name}・あと${count}行動：${amount}`;
- return `<span class="enemy-intent ${count<=1?'intent-ready':''}" title="${title}" aria-label="${title}"><b>${count}</b><span>${guard?'◇':'⚡'} ${guard?8:enemyDamage(enemy)}</span>${enemy.guard?`<span class="enemy-guard">▰ ${enemy.guard}</span>`:''}${enemy.vulnerable?`<span class="enemy-vulnerable" title="脆弱 ${enemy.vulnerable}">◈${enemy.vulnerable}</span>`:''}${enemy.weak?`<span class="enemy-weakened" title="弱体 ${enemy.weak}">↓${enemy.weak}</span>`:''}</span>`;
+ const pattern={row:'横一列',column:'縦一列',spot:'狙撃',cross:'十字',corners:'四隅',diagonal:'斜め',guard:'防御'}[enemy.intent.mode];
+ const title=`${FOES[enemy.id].name}・あと${count}回：${pattern}・${amount}`;
+ return `<span class="enemy-intent ${count<=1?'intent-ready':''}" title="${title}" aria-label="${title}"><b><small>あと</small> ${count}</b><span class="enemy-pattern">${pattern} <strong>${guard?'◇':'⚡'}${guard?8:enemyDamage(enemy)}</strong></span>${enemy.guard?`<span class="enemy-guard">▰ ${enemy.guard}</span>`:''}${enemy.vulnerable?`<span class="enemy-vulnerable" title="脆弱 ${enemy.vulnerable}">◈${enemy.vulnerable}</span>`:''}${enemy.weak?`<span class="enemy-weakened" title="弱体 ${enemy.weak}">↓${enemy.weak}</span>`:''}</span>`;
 }
 function heroResource(){
  const b=state.battle,male=heroId()==='male',ammo=b.ammo||0;
@@ -759,7 +780,7 @@ function battleHTML(){
  <div class="battle-top-hud"><div class="battle-vitals"><span class="battle-turn">ターン ${b.turn}</span><span title="${HERO_STYLES[heroStyle()].effect||''}">${HERO_STYLES[heroStyle()].name}</span></div><div class="battle-hud-buttons"><button data-action="toggle-battle-log" aria-label="行動ログを表示">▤<small>ログ</small></button><button data-action="battle-board" aria-label="コアボードを表示">◇<small>コア</small></button><button data-action="battle-help" aria-label="遊び方を表示">☰<small>操作</small></button></div></div>
  <div class="arena-atmosphere" aria-hidden="true"></div><div class="arena-pulse" aria-hidden="true"></div><div id="battleGrid" class="battle-grid"></div>
  <aside id="battleLog" class="battle-log-popover" hidden><h2>行動ログ</h2><div class="log">${b.log.map(x=>`<div>${x}</div>`).join('')}</div></aside></section>
- <div class="battle-bottom-hud"><div class="battle-resources"><div class="energy-diamond">◆ <strong>${b.energy}/3</strong></div><div>追加移動 <b>${b.moves}</b></div></div><section id="synthesisTray" class="synthesis-tray" aria-label="合成欄">${synthesisTrayHTML()}</section><section id="battleHand" class="hand" aria-label="手札">${battleHandHTML(b)}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
+ <div class="battle-bottom-hud"><div class="battle-resources"><div class="energy-diamond"><span aria-hidden="true">◆</span><span class="mana-label">残りマナ</span><strong>${b.energy}</strong></div><div class="bonus-move">追加移動 <b>${b.moves}</b></div></div><section id="synthesisTray" class="synthesis-tray" aria-label="合成欄">${synthesisTrayHTML()}</section><section id="battleHand" class="hand" aria-label="手札">${battleHandHTML(b)}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
 }
 function showBattlePile(kind){let b=state?.battle;if(!b)return;let pile=kind==='draw'?b.draw:b.discard,title=kind==='draw'?'山札':'捨て札';openModal(`<h2>${title} <span class="mini">${pile.length}枚</span></h2><div class="deck-list">${pile.map(c=>`<div class="deck-item"><span class="tag ${CARD[c.id].el}">${cardLabel(c.id)}</span><b style="display:block;margin:5px 0">${cardName(c)}</b><small>${cardText(c)}</small></div>`).join('')||'<p class="muted">カードはありません。</p>'}</div>`)}
 function validMove(i,card){if(heroStyle()==='shadow')return !card&&ownCells.includes(i)&&i!==playerCell()&&!deviceAt(i);if(deviceAt(i))return false;let x=i%6,y=Math.floor(i/6),px=state.battle.pos%3,py=Math.floor(state.battle.pos/3);if(x>=3||Math.abs(x-px)+Math.abs(y-py)!==1)return false;if(!card)return true;let direction=x>px?'right':x<px?'left':y>py?'down':'up';return moveDirections(card).includes(direction)}
@@ -843,7 +864,7 @@ function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.ph
      if(d.weak)enemy.weak+=d.weak;
      if(result.follow&&enemy.hp>0)damage+=hitEnemy(enemy,result.follow,'連撃','follow');
      if(d.expose&&enemy.hp>0){enemy.vulnerable+=d.expose;battleEffect(enemyCell(enemy),'expose');log('脆弱+'+d.expose+'。');}
-     recoilEnemy(enemy,damage);
+     recoilEnemy(enemy,damage,d.knockback);
    }
    b.power=0;b.firstAttack=false;if(family==='sword')b.swordBoost=0;
  }
@@ -864,7 +885,7 @@ function enemyStrike(e){
      playSfx(loss?'hurt':'guard');
      battleEffect(playerCell(),loss?'damage':'guard',loss?`−${loss}`:'BLOCK');
      if(heroStyle()==='shield')b.charge=(b.charge||0)+raw-loss;
-     if(!heroMotion)animateHero(loss?'hurt':'brace');
+     if(loss||!heroMotion)animateHero(loss?'hurt':'brace');
      log(`${foe.name}の反撃：${loss}ダメージ。`);
    }else{
      battleEffect(playerCell(),'evade','DODGE');
@@ -873,7 +894,7 @@ function enemyStrike(e){
  }
  e.weak=Math.max(0,e.weak-1);e.vulnerable=Math.max(0,e.vulnerable-1);
  if(state.hp<=0){state.hp=0;endRun(false);return false}
- // Keep this action's knockback destination even if the hit triggered a counter.
+ // Keep the hit pose on its tile when a counter triggers during the same action.
  const recoiling=battleEffects.get(enemyCell(e))?.some(effect=>effect.kind.startsWith('recoil'));
  if(intent.mode!=='guard'&&!recoiling){
    const free=Array.from({length:9},(_,pos)=>pos).filter(pos=>pos!==e.pos&&!b.enemies.some(other=>other!==e&&other.hp>0&&other.pos===pos));

@@ -57,6 +57,15 @@
   animation: enemy-recoil 260ms 65ms cubic-bezier(.16,.84,.35,1) both;
 }
 .screen-battle .enemy-character.recoil-back { --recoil-origin: -96%; }
+.screen-battle .tile:has(.fx-damage) .hero-token {
+  animation: ally-hit-recoil 330ms cubic-bezier(.17,.78,.28,1) both;
+  transform-origin: center bottom;
+}
+@keyframes ally-hit-recoil {
+  0%,18% { transform: translateX(-3%) scale(1.12,.89); }
+  48% { transform: translateX(-10%) rotate(-7deg) scale(.96,1.06); }
+  100% { transform: none; }
+}
 @keyframes impact-camera-shake {
   0%,100% { translate: 0 0; }
   15% { translate: 5px -2px; }
@@ -73,5 +82,6 @@
   .arena-atmosphere::after,.arena-pulse[data-pulse]{animation:none}
   .arena-atmosphere::after,.arena-pulse[data-pulse]{opacity:0}
   .screen-battle .battle-grid.impact-camera,
-  .screen-battle .enemy-character:is(.recoil,.recoil-back){animation:none}
+  .screen-battle .enemy-character:is(.recoil,.recoil-back),
+  .screen-battle .tile:has(.fx-damage) .hero-token{animation:none}
 }

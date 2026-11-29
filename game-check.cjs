@@ -168,11 +168,18 @@ assert.equal(run('stageSynthesisCard(0)&&stageSynthesisCard(0)&&synthesizeCard("
 run('state.battle.hand.push(entry("storm_cleave"));useCard(0)');
 assert.equal(run('state.battle.enemies[0].pos'),4,'fully blocked hits do not push');
 run('state.battle.enemies[0].guard=0;state.battle.energy=3;useCard(0)');
-assert.equal(run('state.battle.enemies[0].pos'),5,'damage pushes the enemy one column back');
-run('recoilEnemy(state.battle.enemies[0],1)');
+assert.equal(run('state.battle.enemies[0].pos'),4,'ordinary damage keeps position');
+run('state.battle.hand=[entry("force_edge")];state.battle.energy=3;useCard(0)');
+assert.equal(run('state.battle.enemies[0].pos'),5,'knockback card pushes the enemy one column back');
+run('recoilEnemy(state.battle.enemies[0],1,true)');
 assert.equal(run('state.battle.enemies[0].pos'),5,'knockback stays inside its row');
-run('const blocker={hp:10,pos:5};state.battle.enemies.push(blocker);state.battle.enemies[0].pos=4;recoilEnemy(state.battle.enemies[0],1)');
+run('const blocker={hp:10,pos:5};state.battle.enemies.push(blocker);state.battle.enemies[0].pos=4;recoilEnemy(state.battle.enemies[0],1,true)');
 assert.equal(run('state.battle.enemies[0].pos'),4,'knockback cannot enter occupied cells');
+assert.equal(run('moveDirections(entry("strike")).join(",")'),'up,right');
+assert.equal(run('moveDirections(entry("defend")).join(",")'),'down,right');
+assert.equal(run('ownCells.filter(cell=>intentHits({mode:"cross",index:7},cell)).join(",")'),'1,6,7,8,13');
+assert.equal(run('ownCells.filter(cell=>intentHits({mode:"diagonal",index:1},cell)).join(",")'),'2,7,12');
+assert.equal(run('ownCells.filter(cell=>intentHits({mode:"corners"},cell)).join(",")'),'0,2,12,14');
 for(const [hero,result,materials] of [
  ['male','pulse_cannon',['pulse_round','reserve_mag']],
  ['female','capacitor_aegis',['capacitor_wall','guard_echo']],
