@@ -141,6 +141,12 @@ run("newRun('male');startBattle('fight');state.battle.hand=['heat_edge','water_s
 assert.equal(run("synthesizeCard('element_blade')"),false);
 assert.equal(run('state.battle.hand.length'),4);
 run("state.battle.hand.push(entry('wood_sword'));state.battle.enemies.forEach(enemy=>enemy.countdown=9)");
+assert.equal(run("synthesizeCard('element_blade')"),false);
+assert.equal(run('stageSynthesisCard(0)'),true);
+assert.equal(run("synthesisCandidates(state.battle.synthesisSlots).map(([id])=>id).join(',')"),'element_blade');
+assert.equal(run('stageSynthesisCard(2)'),false);
+assert.equal(run('returnSynthesisCard(0)'),true);
+run("['heat_edge','water_sword','lightning_sword','wood_sword'].forEach(id=>stageSynthesisCard(state.battle.hand.findIndex(card=>card.id===id)))");
 assert.equal(run("synthesizeCard('element_blade')"),true);
 assert.equal(run("state.battle.hand.map(c=>c.id).join(',')"),'strike,element_blade');
 assert.equal(run('state.battle.exhaust.length'),4);
