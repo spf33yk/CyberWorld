@@ -51,6 +51,12 @@ main.screen-shop>.panel{border:1px solid #a4916366;background:#211e1cee;box-shad
 .deck-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,134px),1fr));margin-top:14px}
 .deck-gallery .card[data-mode=view]{cursor:default}
 .deck-gallery .card[data-mode=view]:hover{transform:none}
+.deck-gallery .card[aria-disabled=true]{opacity:.6;cursor:default}
+.deck-gallery .card[aria-disabled=true]:hover,.upgrade-comparison .card:hover{transform:none}
+.upgrade-comparison{display:flex;justify-content:safe center;gap:clamp(6px,3vw,24px);margin:0 0 18px}
+.upgrade-comparison>div{width:164px;min-width:0;text-align:center}
+.upgrade-comparison .card{width:100%;cursor:default}
+.upgrade-comparison p{margin-top:4px}
 .route-preview .route-layout{display:block}
 .route-preview .route-left,.route-preview .route-legend{display:none}
 .route-preview .route-scroll{height:56vh;min-height:190px}

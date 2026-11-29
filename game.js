@@ -603,7 +603,9 @@ function cardHTML(c,index,action='play',options={}){
  const disabled=options.disabled||(action==='play'&&(cardCost(c)>state.battle.energy||state.battle.phase!=='player'));
  const arrows=Object.entries(DIR_ICON).map(([direction,arrow])=>`<span class="move-arrow move-${direction}${directions.includes(direction)?' is-allowed':''}" aria-hidden="true">${arrow}</span>`).join('');
  const art=cardArt(c);
- return `<button class="card card-${d.el} role-${d.role} type-${type} card-face" data-action="${action}" data-index="${index}" ${options.mode?`data-mode="${options.mode}"`: ''} ${disabled?'disabled':''}><span class="card-compass" aria-label="コスト ${cardCost(c)}、移動方向 ${(directions.map(direction=>DIR_ICON[direction]).join(' ')||'なし')}"><span class="cost">${cardCost(c)}</span>${arrows}</span><h3>${cardName(c)}</h3><span class="card-illustration"><img src="${art}" alt="" draggable="false"><span class="card-element ${d.el}" aria-label="属性：${ELEMENT[d.el]}">${ELEMENT[d.el]}</span><span class="card-subtype" aria-label="タイプ：${cardSubtype(c.id)}">${cardSubtype(c.id)}</span></span><span class="card-type"><span class="card-kind" aria-label="種類：${CARD_TYPE[type]}">${CARD_TYPE[type]}</span></span><p>${cardText(c)}</p></button>`;
+ const tag=options.preview?'div':'button';
+ const attrs=options.preview?'':`data-action="${action}" data-index="${index}" ${options.mode?`data-mode="${options.mode}"`:''} ${disabled?'disabled':''} ${options.unavailable?'aria-disabled="true"':''}`;
+ return `<${tag} class="card card-${d.el} role-${d.role} type-${type} card-face" ${attrs}><span class="card-compass" aria-label="コスト ${cardCost(c)}、移動方向 ${(directions.map(direction=>DIR_ICON[direction]).join(' ')||'なし')}"><span class="cost">${cardCost(c)}</span>${arrows}</span><h3>${cardName(c)}</h3><span class="card-illustration"><img src="${art}" alt="" draggable="false"><span class="card-element ${d.el}" aria-label="属性：${ELEMENT[d.el]}">${ELEMENT[d.el]}</span><span class="card-subtype" aria-label="タイプ：${cardSubtype(c.id)}">${cardSubtype(c.id)}</span></span><span class="card-type"><span class="card-kind" aria-label="種類：${CARD_TYPE[type]}">${CARD_TYPE[type]}</span></span><p>${cardText(c)}</p></${tag}>`;
 }
 function battleCardHTML(c,index){const stage=canStageSynthesis(c)?`<button class="stage-material" data-action="stage-material" data-index="${index}" aria-label="${cardName(c)}を合成欄に置く">＋ 合成</button>`:'';return `<div class="battle-card ${armedMoveIndex===index?'move-armed':''}"><div class="stage-material-slot">${stage}</div>${cardHTML(c,index,'select-card')}</div>`}
 function cardText(c){let d=CARD[c.id];let t=d.text;if(c.up){t=t.replace(/\d+(?=ダメージ)/,String(cardNum(c,'damage'))).replace(/\d+(?=得る)/,String(cardNum(c,'guard'))).replace(/HPを\d+回復/,`HPを${cardNum(c,'heal')}回復`)}return t}
@@ -947,9 +949,37 @@ function closeModal(){$('modal').hidden=true;$('modalBody').innerHTML=''}
 function showDeck(mode='view'){
  if(!state)return;
  const title=mode.startsWith('upgrade')?'強化するカードを選択':mode==='remove'?'削除するカードを選択':'デッキ一覧';
- const list=state.deck.map((card,index)=>cardHTML(card,index,'deck-select',{mode,disabled:mode.startsWith('upgrade')&&card.up})).join('');
- openModal(`<h2>${title} <span class="mini">${state.deck.length}枚</span></h2><div class="deck-gallery">${list}</div>`);
+ const canPreview=mode==='view'||mode.startsWith('upgrade');
+ const list=state.deck.map((card,index)=>cardHTML(card,index,'deck-select',{mode,unavailable:mode.startsWith('upgrade')&&card.up})).join('');
+ openModal(`<section id="deckGalleryView"><h2>${title} <span class="mini">${state.deck.length}枚</span></h2>${canPreview?'<p class="mini">右クリックで強化後を確認</p>':''}<div class="deck-gallery">${list}</div></section>`);
 }
+document.addEventListener('contextmenu',event=>{
+ const source=event.target.closest('#deckGalleryView [data-action="deck-select"]');
+ if(!source||source.dataset.mode==='remove')return;
+ const card=state?.deck[Number(source.dataset.index)];
+ if(!card)return;
+ event.preventDefault();
+ const gallery=$('deckGalleryView');
+ const scrollPanel=gallery.closest('.modal-panel');
+ const scrollTop=scrollPanel.scrollTop;
+ const preview=version=>cardHTML(version,0,'preview',{preview:true});
+ const before=card.up?'':`<div><p>強化前</p>${preview(card)}</div>`;
+ gallery.hidden=true;
+ gallery.insertAdjacentHTML('afterend',`<section id="deckUpgradePreview">
+   <h2>強化プレビュー</h2>
+   <div class="upgrade-comparison">${before}<div><p>${card.up?'強化済み':'強化後'}</p>${preview({...card,up:1})}</div></div>
+   <button class="ghost" id="deckPreviewBack">← カード一覧に戻る</button>
+ </section>`);
+ const back=$('deckPreviewBack');
+ back.onclick=()=>{
+   $('deckUpgradePreview').remove();
+   gallery.hidden=false;
+   source.focus({preventScroll:true});
+   scrollPanel.scrollTop=scrollTop;
+ };
+ back.focus({preventScroll:true});
+ scrollPanel.scrollTop=0;
+});
 function showRelics(){if(!state)return;openModal(`<h2>レリック <span class="mini">${state.relics.length}個</span></h2><p class="mini">ラン中に持続する特殊効果です。強敵・ボスの撃破や商店で入手できます。</p><div class="relic-inventory">${state.relics.length?state.relics.map(id=>`<div class="relic-entry">${relicIconHTML(id)}<div><b>${RELICS[id].name}</b><p>${RELICS[id].effect}</p></div></div>`).join(''):'<p class="muted">レリックはまだありません。</p>'}</div>`)}
 function rotated(shape,n){let a=shape.map(([x,y])=>{for(let i=0;i<n;i++)[x,y]=[-y,x];return [x,y]});let minX=Math.min(...a.map(z=>z[0])),minY=Math.min(...a.map(z=>z[1]));return a.map(([x,y])=>[x-minX,y-minY])}
 function boardCells(){let occupied={};state.boardPlaced.forEach((p,pi)=>p.cells.forEach(([dx,dy])=>occupied[(p.y+dy)*4+p.x+dx]=pi));return occupied}
@@ -974,5 +1004,5 @@ document.addEventListener('pointercancel',()=>{finishCardDrag();armedMoveIndex=n
 document.addEventListener('click',e=>{let button=e.target.closest('[data-action]');if(!button)return;let action=button.dataset.action,index=+button.dataset.index;if(action==='select-card'&&suppressCardClick){suppressCardClick=false;return}switch(action){case 'new-run':playSfx('ui-confirm');closeModal();renderHeroSelect();break;case 'choose-hero':if(Object.hasOwn(HEROES,button.dataset.hero))newRun(button.dataset.hero);break;case 'show-map':if(state&&state.screen!=='map'){openModal(`<div class="route-preview">${mapHTML(true)}</div>`);const sc=$('mapScroll');if(sc)sc.scrollTop=sc.scrollHeight}break;case 'to-title':state=null;render();break;case 'show-relics':showRelics();break;case 'continue':loadRun();break;case 'node':enterNode(+button.dataset.floor,+button.dataset.lane);break;case 'tile':if(armedMoveIndex!==null){if(!dropCard(armedMoveIndex,+button.dataset.cell)){playSfx('ui-error');log('光るマスへカードを置いてください。')}}else if(+button.dataset.cell%6<3)movePlayer(+button.dataset.cell);break;case 'open-debug':if(!state||state.debugPreset||state.screen==='end')showDebugMenu();break;case 'debug-start':startDebugBattle(button.dataset.preset);break;case 'debug-hand':debugHand();break;case 'debug-resources':debugResources();break;case 'debug-exit':exitDebug();break;case 'stage-material':stageSynthesisCard(index);break;case 'return-material':returnSynthesisCard(index);break;case 'synthesize':synthesizeCard(button.dataset.recipe);break;case 'select-card':armedMoveIndex=armedMoveIndex===index?null:index;if(armedMoveIndex!==null)playSfx('card-select');hoverCard=null;updateCardPreview();break;case 'toggle-battle-log':{let panel=document.getElementById('battleLog');panel.hidden=!panel.hidden;break}case 'battle-board':showBoard();break;case 'battle-help':showHelp();break;case 'battle-draw':showBattlePile('draw');break;case 'battle-discard':showBattlePile('discard');break;case 'end-turn':endTurn();break;case 'reward-card':resolveReward(index);break;case 'choose-relic':chooseRelic(button.dataset.relic);break;case 'reward-skip':resolveReward(null);break;case 'rest-heal':heal(Math.ceil(maxHp()*.3));finishRest();break;case 'rest-upgrade':showDeck('upgrade');break;case 'buy-card':case 'buy-piece':case 'buy-relic':buy(action,index);break;case 'shop-remove':if(state.gold>=75&&!state.shop.removed)showDeck('remove');break;case 'leave-node':finishNode();break;case 'event-card':case 'event-hp':case 'event-gold':case 'event-heal':case 'event-heal-small':case 'event-piece':case 'event-sell':case 'event-upgrade':eventResolve(action);break;case 'choose-style':chooseStyle(button.dataset.element,button.dataset.role);break;case 'deck-select':onDeckSelect(index,button.dataset.mode);break;case 'board-pick':boardSelection=index;boardRotation=0;refreshBoard();break;case 'board-rotate':if(boardSelection!==null){boardRotation=(boardRotation+1)%4;refreshBoard()}break;case 'board-clear':state.boardPlaced=[];refreshBoard();save();break}});
 document.addEventListener('mouseover',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&state?.screen==='battle'&&!cardDrag?.ghost){let i=+b.dataset.index;if(i!==hoverCard){hoverCard=i;renderBattleGrid(true)}}});
 document.addEventListener('mouseout',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&!b.contains(e.relatedTarget)&&state?.screen==='battle'&&!cardDrag?.ghost){hoverCard=null;renderBattleGrid(true)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const back=$('deckPreviewBack');if(back)back.click();else closeModal()}});
 render();
