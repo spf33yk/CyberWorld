@@ -40,7 +40,7 @@
 .screen-battle .battle-grid .tile.move-target::before,.screen-battle .battle-grid .tile.skill-target::before{box-shadow:inset 0 0 18px #c1ffffb0}
 .screen-battle .battle-grid .tile.drop-hover{--tile-edge:#fff;--tile-state:#fff}
 .screen-battle .battle-grid .tile.player-tile{z-index:3}
-.screen-battle .hero-token{width:156%;height:min(210%,218px);bottom:18%}
+.screen-battle .hero-token{width:156%;height:min(210%,200px);bottom:18%}
 .screen-battle .enemy-character{
   display:block;position:absolute;left:50%;bottom:20%;
   width:106%;height:145%;object-fit:contain;object-position:center bottom;

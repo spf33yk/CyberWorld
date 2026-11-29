@@ -273,7 +273,7 @@ document.addEventListener('animationend',event=>{
 });
 const preloadedHeroPoses=new Map();
 document.addEventListener('load',event=>{
- if(event.target.classList?.contains('hero-idle-sprite'))event.target.closest('.hero-token')?.classList.add('idle-loaded');
+ if(event.target.classList?.contains('hero-idle-sprite'))event.target.parentElement.classList.add('idle-loaded');
 },true);
 function preloadHeroPoses(hero){
  if(typeof Image==='undefined'||preloadedHeroPoses.has(hero))return;
@@ -289,11 +289,7 @@ function heroToken(){
  const art=frame=>`assets/heroes/actions/${hero}-${frame}.webp`;
  const alternate=frames?.[1]?`<img class="hero-pose-secondary" alt="" src="${art(frames[1])}">`:'';
  const allowsIdle=typeof matchMedia==='undefined'||!matchMedia('(prefers-reduced-motion: reduce)').matches;
- const idle=allowsIdle
-   ? form==='base'
-     ? `<span class="hero-idle-cels" data-hero="${hero}"><img class="hero-idle-sprite" alt="" src="assets/heroes/idle/base-poses.png"></span>`
-     : `<img class="hero-idle-sprite" alt="" src="assets/heroes/idle/${hero}-${form}.webp">`
-   : '';
+ const idle=allowsIdle?`<img class="hero-idle-sprite" alt="" src="assets/heroes/idle/${hero}-${form}.webp">`:'';
  return `<span class="hero-token ${alternate?'hero-two-pose':''}" aria-label="${HEROES[hero].name}・${HERO_STYLES[form].name}" data-rest-src="${rest}" data-motion="${motion?.name||'idle'}" style="--hero-hue:${special?0:hue}deg;--move-x:${motion?.x||0}%;--move-y:${motion?.y||0}%"><img class="hero-pose" alt="" src="${frames?art(frames[0]):rest}">${alternate}${idle}</span>`;
 }
 function renderHeroSelect(){
