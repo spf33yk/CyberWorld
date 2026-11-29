@@ -433,10 +433,10 @@ const bonus=kind=>state?.boardPlaced.reduce((n,p)=>n+(PIECES[p.id].bonus===kind?
 const hasRelic=kind=>state?.relics.some(id=>RELICS[id].kind===kind);
 function specialStyle(){if(!state)return null;let touching=(a,b)=>a.cells.some(([ax,ay])=>b.cells.some(([bx,by])=>Math.abs(a.x+ax-b.x-bx)+Math.abs(a.y+ay-b.y-by)===1));let pair=(id1,id2)=>state.boardPlaced.some(a=>a.id===id1&&state.boardPlaced.some(b=>b.id===id2&&touching(a,b)));const onEdge=id=>state.boardPlaced.some(p=>p.id===id&&p.cells.some(([x,y])=>[0,3].includes(p.x+x)||[0,3].includes(p.y+y)));if(pair('clock','battery'))return {name:'バグスタイル',kind:'bug',effect:HERO_STYLES.bug.effect};if(pair('route','prism')&&onEdge('route'))return {name:'シャドースタイル',kind:'shadow',effect:HERO_STYLES.shadow.effect};if(pair('clock','route'))return {name:'オーバードライブ',effect:'攻撃+1、毎ターン移動+1',kind:'speed'};if(pair('memory','cache'))return {name:'フォートレス',effect:'最大HP+3、戦闘開始ガード+3',kind:'fortress'};return null}
 const maxHp=()=>state.maxHp+bonus('hp')+(specialStyle()?.kind==='fortress'?3:0);
-function save(){if(state&&state.screen!=='end')localStorage.setItem(SAVE_KEY,JSON.stringify(state))}
+function save(){if(state&&!state.debugPreset&&state.screen!=='end')localStorage.setItem(SAVE_KEY,JSON.stringify(state))}
 function freshMap(){return Array.from({length:7},(_,f)=>Array.from({length:3},(_,lane)=>{if(f===6)return 'boss';if(f===0)return 'fight';if(f===5)return ['rest','shop','rest'][lane];let roll=Math.random();return roll<.48?'fight':roll<.64?'event':roll<.79?'elite':roll<.9?'shop':'rest'}))}
 function freshEdges(){return Array.from({length:6},()=>Array.from({length:3},(_,lane)=>{let out=[lane];let neighbor=lane+pick([-1,1]);if(neighbor>=0&&neighbor<3&&Math.random()<.65)out.push(neighbor);return out}))}
-function newRun(hero='male'){heroMotion=null;state={hero,cardOwnership:2,formUsage:{}, screen:'map',stage:0,floor:0,lane:1,map:freshMap(),edges:freshEdges(),path:[],hp:72,maxHp:72,gold:75,deck:[...Array.from({length:5},()=>entry('strike')),...Array.from({length:4},()=>entry('defend')),...HEROES[hero].starter.map(entry)],relics:[],pieces:['memory'],boardPlaced:[],style:null,usage:{},roleUsage:{},history:[],currentNode:null,battle:null,reward:null,shop:null,event:null,stats:{fights:0,cards:0,damage:0}};hoverCard=null;armedMoveIndex=null;render();save()}
+function newRun(hero='male',debugPreset=null){heroMotion=null;state={hero,debugPreset,cardOwnership:2,formUsage:{}, screen:'map',stage:0,floor:0,lane:1,map:freshMap(),edges:freshEdges(),path:[],hp:72,maxHp:72,gold:75,deck:[...Array.from({length:5},()=>entry('strike')),...Array.from({length:4},()=>entry('defend')),...HEROES[hero].starter.map(entry)],relics:[],pieces:['memory'],boardPlaced:[],style:null,usage:{},roleUsage:{},history:[],currentNode:null,battle:null,reward:null,shop:null,event:null,stats:{fights:0,cards:0,damage:0}};hoverCard=null;armedMoveIndex=null;if(!debugPreset){render();save()}}
 function migrateCardOwnership(run){
  if(run.cardOwnership===2)return;
  const hero=HEROES[run.hero]?run.hero:'male';
@@ -471,7 +471,7 @@ function cardHTML(c,index,action='play',options={}){
 function battleCardHTML(c,index){return `<div class="battle-card ${armedMoveIndex===index?'move-armed':''}">${cardHTML(c,index,'select-card')}</div>`}
 function cardText(c){let d=CARD[c.id];let t=d.text;if(c.up){t=t.replace(/\d+(?=ダメージ)/,String(cardNum(c,'damage'))).replace(/\d+(?=得る)/,String(cardNum(c,'guard'))).replace(/HPを\d+回復/,`HPを${cardNum(c,'heal')}回復`)}return t}
 function relicIconHTML(id){return `<span class="relic-art relic-${id}" aria-hidden="true"></span>`}
-function updateHeader(){let stats=$('runStats'),tray=$('relicTray');$('mapButton').hidden=!state||state.screen==='map'||state.screen==='end';if(!state){stats.innerHTML='';tray.innerHTML='';return}stats.innerHTML=`<span><em>階層</em> <strong>${state.stage+1}-${Math.min(7,state.floor+1)}</strong></span>${state.screen==='battle'?'':`<span><em>HP</em> <strong>${state.hp}/${maxHp()}</strong></span>`}<span><em>資金</em> <strong>¤${state.gold}</strong></span><span><em>スタイル</em> <strong>${state.style?ELEMENT[state.style.el]+'／'+state.style.role:'未覚醒'}${specialStyle()?' + '+specialStyle().name:''}</strong></span>`;tray.innerHTML=`<button class="relic-tray-label" data-action="show-relics">レリック ${state.relics.length}</button>${state.relics.map(id=>`<button class="relic-slot" data-action="show-relics" title="${RELICS[id].name}：${RELICS[id].effect}" aria-label="${RELICS[id].name}：${RELICS[id].effect}">${relicIconHTML(id)}</button>`).join('')}`}
+function updateHeader(){let stats=$('runStats'),tray=$('relicTray');$('debugButton').hidden=!state?.debugPreset;$('mapButton').hidden=!state||state.screen==='map'||state.screen==='end';if(!state){stats.innerHTML='';tray.innerHTML='';return}stats.innerHTML=`${state.debugPreset?'<span class="debug-indicator">デバッグ中</span>':''}<span><em>階層</em> <strong>${state.stage+1}-${Math.min(7,state.floor+1)}</strong></span>${state.screen==='battle'?'':`<span><em>HP</em> <strong>${state.hp}/${maxHp()}</strong></span>`}<span><em>資金</em> <strong>¤${state.gold}</strong></span><span><em>スタイル</em> <strong>${state.style?ELEMENT[state.style.el]+'／'+state.style.role:'未覚醒'}${specialStyle()?' + '+specialStyle().name:''}</strong></span>`;tray.innerHTML=`<button class="relic-tray-label" data-action="show-relics">レリック ${state.relics.length}</button>${state.relics.map(id=>`<button class="relic-slot" data-action="show-relics" title="${RELICS[id].name}：${RELICS[id].effect}" aria-label="${RELICS[id].name}：${RELICS[id].effect}">${relicIconHTML(id)}</button>`).join('')}`}
 function enterScreen(name){
  const app=$('app'),className='screen-'+name;
  if(app.className===className){syncBgm();return;}
@@ -483,6 +483,48 @@ function enterScreen(name){
  }
 }
 function render(){updateHeader();if(!state){renderTitle();return}let app=$('app');enterScreen(state.screen);switch(state.screen){case 'map':app.innerHTML=mapHTML();break;case 'battle':app.innerHTML=battleHTML();break;case 'reward':app.innerHTML=rewardHTML();break;case 'rest':app.innerHTML=restHTML();break;case 'shop':app.innerHTML=shopHTML();break;case 'event':app.innerHTML=eventHTML();break;case 'style':app.innerHTML=styleHTML();break;case 'end':app.innerHTML=endHTML();break}if(state.screen==='battle')renderBattleGrid();if(state.screen==='map'){let sc=$('mapScroll');if(sc)sc.scrollTop=Math.max(0,(6-state.floor)*105+70-sc.clientHeight*.65)}save()}
+const DEBUG_PRESETS={
+ sword:{label:'ソード合成',hero:'male',form:'sword',cards:['heat_edge','water_sword','lightning_sword','wood_sword','edge_relay']},
+ gun:{label:'ガン合成',hero:'male',form:'gun',cards:['packet_shot','quick_reload','execution_round','reserve_mag']},
+ shield:{label:'シールド合成',hero:'female',form:'shield',cards:['charge_wall','return_wave','capture_guard','charge_vent']},
+ mech:{label:'メックコンボ',hero:'female',form:'mech',cards:['relay_turret','heavy_sentry','ward_drone','overclock_drone','fire_command']}
+};
+function showDebugMenu(){
+ const testing=!!state?.debugPreset,battle=testing&&state.screen==='battle';
+ const presets=Object.entries(DEBUG_PRESETS).map(([id,preset])=>`<button class="choice ghost" data-action="debug-start" data-preset="${id}"><b>${preset.label}</b><small>${HEROES[preset.hero].name}</small></button>`).join('');
+ openModal(`<h2>デバッグ</h2><p class="mini">テスト戦闘は通常のセーブに保存されません。</p><div class="choice-grid debug-presets">${presets}</div>${battle?'<div class="section-actions"><button class="ghost" data-action="debug-hand">テスト手札に戻す</button><button class="ghost" data-action="debug-resources">HP・リソース補充</button></div>':''}${testing?'<div class="section-actions"><button class="ghost" data-action="debug-exit">デバッグ終了</button></div>':''}`);
+}
+function debugHand(){
+ if(!state?.debugPreset||state.screen!=='battle'||state.battle?.phase!=='player')return;
+ state.battle.hand=DEBUG_PRESETS[state.debugPreset].cards.map(id=>{const card=entry(id);bugCost(card);return card});
+ hoverCard=null;armedMoveIndex=null;
+ closeModal();render();
+}
+function debugResources(){
+ if(!state?.debugPreset||state.screen!=='battle'||state.battle?.phase!=='player')return;
+ const b=state.battle;
+ state.hp=maxHp();b.energy=9;b.moves=3;b.guard=12;
+ if(heroId()==='male')b.ammo=3;
+ else b.charge=12;
+ closeModal();render();
+}
+function startDebugBattle(id){
+ if(!Object.hasOwn(DEBUG_PRESETS,id))return;
+ const preset=DEBUG_PRESETS[id];
+ closeModal();
+ newRun(preset.hero,id);
+ state.style={el:'neutral',role:'',form:preset.form};
+ state.lane=0;state.hp=state.maxHp=100;
+ startBattle('fight');
+ state.battle.enemies.forEach(enemy=>{enemy.hp=enemy.maxHp=160;enemy.countdown=5;});
+ debugHand();
+}
+function exitDebug(){
+ if(!state?.debugPreset)return;
+ closeModal();
+ state=null;hoverCard=null;armedMoveIndex=null;
+ render();
+}
 function renderTitle(){
  const hasSave=!!localStorage.getItem(SAVE_KEY);
  enterScreen('title');
@@ -493,6 +535,7 @@ function renderTitle(){
      <div class="launch-actions">
        <button class="btn launch-primary" data-action="new-run">新しいラン <span aria-hidden="true">→</span></button>
        ${hasSave?'<button class="ghost" data-action="continue">続きから</button>':''}
+       <button class="ghost" data-action="open-debug">デバッグ</button>
      </div>
    </div>
  </section>`;
@@ -716,7 +759,7 @@ function styleCandidates(){let sort=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).
 function styleHTML(){let c=styleCandidates();let options=c.els.slice(0,2),style=HERO_STYLES[earnedForm()];return `<h1 class="page-title">スタイルチェンジ</h1><p class="subtitle">${style.name}</p><div class="panel">${style.effect?`<p>${style.effect}</p>`:''}<p>属性：${Object.entries(state.usage).map(([x,n])=>`${ELEMENT[x]} ${n}`).join(' / ')||'記録なし'}</p><p>役割：${Object.entries(state.roleUsage).map(([x,n])=>`${x} ${n}`).join(' / ')||'記録なし'}</p><div class="choice-grid">${options.map(el=>`<button class="choice btn" data-action="choose-style" data-element="${el}" data-role="${c.roles[0]}"><b>${ELEMENT[el]}／${c.roles[0]}スタイル</b><small>${styleEffect(el,c.roles[0])}</small></button>`).join('')}</div></div>`}
 function styleEffect(el,role){return role==='攻撃'?`${ELEMENT[el]}属性の攻撃+2`:role==='防御'?`${ELEMENT[el]}属性の防御カードでガード+2`:role==='機動'?'毎ターン移動+1':'最初の支援カードでHP+2'}
 function chooseStyle(el,role){state.style={el,role,form:earnedForm()};if(state.stage===2){endRun(true);return}state.stage++;state.floor=0;state.lane=1;state.map=freshMap();state.edges=freshEdges();state.path=[];state.usage={};state.roleUsage={};state.formUsage={};state.currentNode=null;state.screen='map';heal(12);render();save()}
-function endRun(win){playSfx(win?'victory':'defeat');state.screen='end';state.won=win;localStorage.removeItem(SAVE_KEY);render()}
+function endRun(win){playSfx(win?'victory':'defeat');state.screen='end';state.won=win;if(!state.debugPreset)localStorage.removeItem(SAVE_KEY);render()}
 function endHTML(){return `<h1 class="page-title">${state.won?'リフト修復完了':'接続断絶'}</h1><div class="summary"><div class="panel"><h2>到達</h2><b>${state.stage+1}-${Math.min(7,state.floor+1)}</b></div><div class="panel"><h2>戦闘勝利</h2><b>${state.stats.fights}</b></div><div class="panel"><h2>使用カード</h2><b>${state.stats.cards}</b></div><div class="panel"><h2>与えたダメージ</h2><b>${state.stats.damage}</b></div></div><div class="section-actions"><button class="btn" data-action="new-run">新しいランを始める</button></div>`}
 function openModal(html){$('modalBody').innerHTML=html;$('modal').hidden=false}
 function closeModal(){$('modal').hidden=true;$('modalBody').innerHTML=''}
@@ -747,7 +790,7 @@ document.addEventListener('pointerdown',e=>{let card=e.target.closest('.screen-b
 document.addEventListener('pointermove',e=>{if(!cardDrag)return;let d=cardDrag;if(!d.ghost&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>7){d.ghost=d.source.closest('.battle-card').cloneNode(true);d.ghost.classList.add('drag-ghost');d.source.closest('.hand').append(d.ghost);d.source.classList.add('drag-source');armedMoveIndex=d.index;playSfx('card-select');hoverCard=null;updateCardPreview()}if(d.ghost){d.ghost.style.left=`${e.clientX}px`;d.ghost.style.top=`${e.clientY}px`;document.querySelectorAll('.tile.drop-hover').forEach(t=>t.classList.remove('drop-hover'));let tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('#battleGrid [data-cell]');if(tile)tile.classList.add('drop-hover');e.preventDefault()}});
 document.addEventListener('pointerup',e=>{if(!cardDrag)return;let d=cardDrag,dragged=!!d.ghost,tile=dragged?document.elementFromPoint(e.clientX,e.clientY)?.closest('#battleGrid [data-cell]'):null;finishCardDrag();if(dragged){suppressCardClick=true;setTimeout(()=>suppressCardClick=false,0);if(tile&&dropCard(d.index,+tile.dataset.cell))return;playSfx('ui-error');armedMoveIndex=null;hoverCard=null;updateCardPreview()}});
 document.addEventListener('pointercancel',()=>{finishCardDrag();armedMoveIndex=null;if(state?.screen==='battle')renderBattleGrid()});
-document.addEventListener('click',e=>{let button=e.target.closest('[data-action]');if(!button)return;let action=button.dataset.action,index=+button.dataset.index;if(action==='select-card'&&suppressCardClick){suppressCardClick=false;return}switch(action){case 'new-run':playSfx('ui-confirm');closeModal();renderHeroSelect();break;case 'choose-hero':if(Object.hasOwn(HEROES,button.dataset.hero))newRun(button.dataset.hero);break;case 'show-map':if(state&&state.screen!=='map'){openModal(`<div class="route-preview">${mapHTML(true)}</div>`);const sc=$('mapScroll');if(sc)sc.scrollTop=sc.scrollHeight}break;case 'to-title':state=null;render();break;case 'show-relics':showRelics();break;case 'continue':loadRun();break;case 'node':enterNode(+button.dataset.floor,+button.dataset.lane);break;case 'tile':if(armedMoveIndex!==null){if(!dropCard(armedMoveIndex,+button.dataset.cell)){playSfx('ui-error');log('光るマスへカードを置いてください。')}}else if(+button.dataset.cell%6<3)movePlayer(+button.dataset.cell);break;case 'open-synthesis':showSynthesis();break;case 'synthesize':synthesizeCard(button.dataset.recipe);break;case 'select-card':armedMoveIndex=armedMoveIndex===index?null:index;if(armedMoveIndex!==null)playSfx('card-select');hoverCard=null;updateCardPreview();break;case 'toggle-battle-log':{let panel=document.getElementById('battleLog');panel.hidden=!panel.hidden;break}case 'battle-board':showBoard();break;case 'battle-help':showHelp();break;case 'battle-draw':showBattlePile('draw');break;case 'battle-discard':showBattlePile('discard');break;case 'end-turn':endTurn();break;case 'reward-card':resolveReward(index);break;case 'choose-relic':chooseRelic(button.dataset.relic);break;case 'reward-skip':resolveReward(null);break;case 'rest-heal':heal(Math.ceil(maxHp()*.3));finishRest();break;case 'rest-upgrade':showDeck('upgrade');break;case 'buy-card':case 'buy-piece':case 'buy-relic':buy(action,index);break;case 'shop-remove':if(state.gold>=75&&!state.shop.removed)showDeck('remove');break;case 'leave-node':finishNode();break;case 'event-card':case 'event-hp':case 'event-gold':case 'event-heal':case 'event-heal-small':case 'event-piece':case 'event-sell':case 'event-upgrade':eventResolve(action);break;case 'choose-style':chooseStyle(button.dataset.element,button.dataset.role);break;case 'deck-select':onDeckSelect(index,button.dataset.mode);break;case 'board-pick':boardSelection=index;boardRotation=0;refreshBoard();break;case 'board-rotate':if(boardSelection!==null){boardRotation=(boardRotation+1)%4;refreshBoard()}break;case 'board-clear':state.boardPlaced=[];refreshBoard();save();break}});
+document.addEventListener('click',e=>{let button=e.target.closest('[data-action]');if(!button)return;let action=button.dataset.action,index=+button.dataset.index;if(action==='select-card'&&suppressCardClick){suppressCardClick=false;return}switch(action){case 'new-run':playSfx('ui-confirm');closeModal();renderHeroSelect();break;case 'choose-hero':if(Object.hasOwn(HEROES,button.dataset.hero))newRun(button.dataset.hero);break;case 'show-map':if(state&&state.screen!=='map'){openModal(`<div class="route-preview">${mapHTML(true)}</div>`);const sc=$('mapScroll');if(sc)sc.scrollTop=sc.scrollHeight}break;case 'to-title':state=null;render();break;case 'show-relics':showRelics();break;case 'continue':loadRun();break;case 'node':enterNode(+button.dataset.floor,+button.dataset.lane);break;case 'tile':if(armedMoveIndex!==null){if(!dropCard(armedMoveIndex,+button.dataset.cell)){playSfx('ui-error');log('光るマスへカードを置いてください。')}}else if(+button.dataset.cell%6<3)movePlayer(+button.dataset.cell);break;case 'open-debug':if(!state||state.debugPreset||state.screen==='end')showDebugMenu();break;case 'debug-start':startDebugBattle(button.dataset.preset);break;case 'debug-hand':debugHand();break;case 'debug-resources':debugResources();break;case 'debug-exit':exitDebug();break;case 'open-synthesis':showSynthesis();break;case 'synthesize':synthesizeCard(button.dataset.recipe);break;case 'select-card':armedMoveIndex=armedMoveIndex===index?null:index;if(armedMoveIndex!==null)playSfx('card-select');hoverCard=null;updateCardPreview();break;case 'toggle-battle-log':{let panel=document.getElementById('battleLog');panel.hidden=!panel.hidden;break}case 'battle-board':showBoard();break;case 'battle-help':showHelp();break;case 'battle-draw':showBattlePile('draw');break;case 'battle-discard':showBattlePile('discard');break;case 'end-turn':endTurn();break;case 'reward-card':resolveReward(index);break;case 'choose-relic':chooseRelic(button.dataset.relic);break;case 'reward-skip':resolveReward(null);break;case 'rest-heal':heal(Math.ceil(maxHp()*.3));finishRest();break;case 'rest-upgrade':showDeck('upgrade');break;case 'buy-card':case 'buy-piece':case 'buy-relic':buy(action,index);break;case 'shop-remove':if(state.gold>=75&&!state.shop.removed)showDeck('remove');break;case 'leave-node':finishNode();break;case 'event-card':case 'event-hp':case 'event-gold':case 'event-heal':case 'event-heal-small':case 'event-piece':case 'event-sell':case 'event-upgrade':eventResolve(action);break;case 'choose-style':chooseStyle(button.dataset.element,button.dataset.role);break;case 'deck-select':onDeckSelect(index,button.dataset.mode);break;case 'board-pick':boardSelection=index;boardRotation=0;refreshBoard();break;case 'board-rotate':if(boardSelection!==null){boardRotation=(boardRotation+1)%4;refreshBoard()}break;case 'board-clear':state.boardPlaced=[];refreshBoard();save();break}});
 document.addEventListener('mouseover',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&state?.screen==='battle'&&!cardDrag?.ghost){let i=+b.dataset.index;if(i!==hoverCard){hoverCard=i;renderBattleGrid(true)}}});
 document.addEventListener('mouseout',e=>{let b=e.target.closest('[data-action="select-card"]');if(b&&!b.contains(e.relatedTarget)&&state?.screen==='battle'&&!cardDrag?.ghost){hoverCard=null;renderBattleGrid(true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});

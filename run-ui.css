@@ -61,3 +61,5 @@ main.screen-shop>.panel{border:1px solid #a4916366;background:#211e1cee;box-shad
   .screen-shop .shop-grid,.screen-reward .reward-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .screen-rest .rest-actions .choice{padding:6px}
 }
+.debug-indicator{color:#ffdc84;font-weight:800}
+.debug-presets .choice{min-width:min(100%,150px)}
