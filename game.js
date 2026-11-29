@@ -367,16 +367,52 @@ function canStageSynthesis(card){
  return synthesisCandidates([...(state.battle.synthesisSlots||[]),card]).length>0;
 }
 function synthesisTrayHTML(){
- const staged=state.battle.synthesisSlots||[];
- const slots=staged.map((card,index)=>`<button class="synthesis-material" data-action="return-material" data-index="${index}" title="手札に戻す">${cardName(card)} <span aria-hidden="true">×</span></button>`).join('');
- const candidates=synthesisCandidates(staged).map(([id,recipe])=>{
-   const need=recipe.map(entry);
-   for(const card of staged)need.splice(need.findIndex(material=>material.id===card.id),1);
-   const missing=need.map(card=>CARD[card.id].name).join('・');
-   return `<div class="synthesis-candidate"><b>${CARD[id].name}</b>${missing?`<small>あと ${missing}</small>`:`<button class="btn" data-action="synthesize" data-recipe="${id}">合成する</button>`}</div>`;
+ const battle=state.battle;
+ const staged=battle.synthesisSlots||[];
+ const [candidate]=synthesisCandidates(staged);
+ const [recipeId,recipe]=candidate||[];
+ const slotCount=Math.max(2,staged.length,recipe?.length||0);
+ const slots=Array.from({length:slotCount},(_,index)=>{
+   const card=staged[index];
+   return card
+     ? `<button class="synthesis-material" data-action="return-material" data-index="${index}" aria-label="${cardName(card)}を手札に戻す">${cardName(card)} ×</button>`
+     : `<span class="synthesis-empty">カード ${String.fromCharCode(65+index)}</span>`;
  }).join('');
- return `<h3>合成</h3><div class="synthesis-slots">${slots||'<span class="synthesis-empty">カードを置く</span>'}</div><div class="synthesis-candidates" aria-live="polite">${candidates}</div>`;
+ const ready=recipe?.length===staged.length;
+ const known=recipeId&&(state.synthesisDiscovered?.includes(recipeId)||[battle.hand,battle.exhaust].some(pile=>pile.some(card=>card.id===recipeId)));
+ return `<h3>合成</h3>
+   <div class="synthesis-slots">${slots}</div>
+   <div class="synthesis-result" aria-live="polite"><span aria-hidden="true">↓</span>
+     <strong>${known?CARD[recipeId].name:'？'}</strong>
+     <small>${known?cardText(entry(recipeId)):recipe?'未発見のカード':'素材カードを選択'}</small>
+   </div>
+   <button class="btn synthesis-submit" data-action="synthesize" data-recipe="${recipeId||''}" ${ready?'':'disabled'}>合成する</button>
+   <div class="synthesis-controls">
+     <label><input id="synthesisFilter" type="checkbox" ${battle.synthesisFilter?'checked':''}> 合成可能のみ</label>
+     <select id="synthesisSort" aria-label="手札の並べ替え">
+       <option value="hand">手札順</option>
+       <option value="name" ${battle.synthesisSort==='name'?'selected':''}>名前順</option>
+       <option value="cost" ${battle.synthesisSort==='cost'?'selected':''}>コスト順</option>
+     </select>
+   </div>
+   <div id="synthesisHand" class="synthesis-hand" aria-label="合成用の手札">${synthesisHandHTML()}</div>`;
 }
+function synthesisHandHTML(){
+ const battle=state.battle;
+ let cards=battle.hand.map((card,index)=>({card,index,eligible:canStageSynthesis(card)}));
+ if(battle.synthesisFilter)cards=cards.filter(({eligible})=>eligible);
+ if(battle.synthesisSort==='name')cards.sort((a,b)=>cardName(a.card).localeCompare(cardName(b.card),'ja'));
+ if(battle.synthesisSort==='cost')cards.sort((a,b)=>cardCost(a.card)-cardCost(b.card));
+ return cards.map(({card,index,eligible})=>`<button class="synthesis-hand-card" data-action="stage-material" data-index="${index}" ${eligible?'':'disabled'}><small>${cardCost(card)} ◆</small>${cardName(card)}</button>`).join('')
+   || '<p class="synthesis-empty-list">該当するカードはありません。</p>';
+}
+document.addEventListener('change',event=>{
+ const input=event.target;
+ if(state?.screen!=='battle'||!['synthesisFilter','synthesisSort'].includes(input.id))return;
+ state.battle[input.id]=input.id==='synthesisFilter'?input.checked:input.value;
+ $('synthesisHand').innerHTML=synthesisHandHTML();
+ save();
+});
 function battleHandHTML(battle){
  return battle.hand.length?battle.hand.map(battleCardHTML).join(''):'<p class="muted">手札は空です。</p>';
 }
@@ -419,6 +455,8 @@ function synthesizeCard(id){
  for(const index of [...indices].sort((a,b)=>b-a))battle.exhaust.push(...slots.splice(index,1));
  bugCost(result);
  battle.hand.push(result);
+ const discovered=state.synthesisDiscovered??=[];
+ if(!discovered.includes(id))discovered.push(id);
  hoverCard=null;armedMoveIndex=null;
  playSfx('deploy');
  battleEffect(playerCell(),'charge');
