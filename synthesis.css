@@ -1,0 +1,25 @@
+.battle-hud-buttons .synthesis-ready{
+  color:#b9feff;text-shadow:0 0 8px #43eaff;
+  background:#163f53bb;border-radius:5px;
+}
+.synthesis-recipes{display:grid;gap:12px;margin-top:14px}
+.synthesis-recipe{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,148px) auto;
+  gap:12px;align-items:center;padding:10px 12px;
+  background:#0b1e34;border:1px solid #457f9d;border-radius:8px;
+}
+.synthesis-recipe h3{font-size:15px;margin:0 0 8px;color:#c7f6ff}
+.synthesis-recipe ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+.synthesis-recipe li{padding:4px 6px;border-radius:4px;background:#1d2a3b;color:#a5b6ca;font-size:11px}
+.synthesis-recipe li.material-present{background:#135065;color:#d9fbff}
+.synthesis-recipe li::before{content:"○ ";font-weight:700}
+.synthesis-recipe li.material-present::before{content:"● ";color:#81fff1}
+.synthesis-recipe .card[data-action="synthesis-card"]{
+  width:100%;margin:0;min-height:154px;opacity:1;filter:none;cursor:default;transform:none;
+}
+.synthesis-recipe .btn{white-space:nowrap}
+@media(max-width:600px){
+  .synthesis-recipe{grid-template-columns:minmax(0,1fr) minmax(100px,118px);gap:8px}
+  .synthesis-recipe .btn{grid-column:1/-1;justify-self:end}
+  .synthesis-recipe h3{font-size:12px}
+}

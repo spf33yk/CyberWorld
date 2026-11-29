@@ -137,6 +137,21 @@ assert.equal(run('state.battle.guard'),13);
 assert.equal(run('state.battle.enemies[0].hp'),94);
 assert.equal(run('state.battle.enemies[0].weak'),1);
 assert.equal(run('state.battle.deviceBoost'),0);
+run("newRun('male');startBattle('fight');state.battle.hand=['heat_edge','water_sword','lightning_sword','strike'].map(entry)");
+assert.equal(run("synthesizeCard('element_blade')"),false);
+assert.equal(run('state.battle.hand.length'),4);
+run("state.battle.hand.push(entry('wood_sword'));state.battle.enemies.forEach(enemy=>enemy.countdown=9)");
+assert.equal(run("synthesizeCard('element_blade')"),true);
+assert.equal(run("state.battle.hand.map(c=>c.id).join(',')"),'strike,element_blade');
+assert.equal(run('state.battle.exhaust.length'),4);
+assert.equal(run('state.battle.energy'),3);
+assert.equal(run('state.battle.enemies[0].countdown'),9);
+assert.equal(run("attackCells(entry('element_blade')).size"),9);
+assert.equal(run("randomCards(99).some(id=>CARD[id].synthesis)"),false);
+run("state.battle.enemies.forEach(enemy=>enemy.intent={mode:'row',index:0});endTurn()");
+assert.equal(run("state.battle.exhaust.some(card=>card.id==='element_blade')"),true);
+assert.equal(run("state.battle.discard.some(card=>card.id==='element_blade')"),false);
+assert.equal(run("state.deck.some(card=>CARD[card.id].synthesis)"),false);
 console.log('three-stage run, card movement, reaction countdown, relic effects, board, shop, rest, event, style OK');
 
 
