@@ -239,7 +239,15 @@ Object.assign(CARD,{
  wood_sword:{hero:'male',family:'sword',art:'assets/cards/wood_sword.webp',name:'ウッドソード',el:'wood',cost:1,role:'攻撃',damage:6,pattern:'line3',weak:1,text:'前方3マスに6ダメージ。命中後に弱体1。'},
  element_blade:{hero:'male',family:'sword',art:'assets/cards/element_blade.webp',name:'エレメントブレード',el:'neutral',cost:2,role:'攻撃',damage:32,pattern:'enemyfield',synthesis:true,text:'敵陣全体に32ダメージ。'},
  rail_burst:{hero:'male',family:'gun',art:'assets/cards/rail_burst.webp',name:'レールバースト',el:'bolt',cost:2,role:'攻撃',damage:15,pattern:'line5',reload:true,synthesis:true,text:'前方5マスに15ダメージ。射撃後に弾を3発装填。'},
- aegis_counter:{hero:'female',family:'shield',art:'assets/cards/aegis_counter.webp',name:'イージスカウンター',el:'water',cost:2,role:'攻撃',damage:14,pattern:'wide',counter:true,guard:7,synthesis:true,text:'前方3列に14ダメージ。全チャージを威力に加算し、ガード7。'}
+ aegis_counter:{hero:'female',family:'shield',art:'assets/cards/aegis_counter.webp',name:'イージスカウンター',el:'water',cost:2,role:'攻撃',damage:14,pattern:'wide',counter:true,guard:7,synthesis:true,text:'前方3列に14ダメージ。全チャージを威力に加算し、ガード7。'},
+ arc_edge:{hero:'male',family:'sword',art:'assets/cards/lightning_sword.webp',name:'アークエッジ',el:'bolt',cost:1,role:'攻撃',damage:6,pattern:'cross',weak:1,text:'前方の十字範囲に6ダメージ。弱体1。'},
+ pulse_round:{hero:'male',family:'gun',art:'assets/cards/scatter_shot.webp',name:'パルス弾',el:'water',cost:1,role:'攻撃',damage:6,pattern:'line5',text:'前方5マスに6ダメージ。装填で威力+2。'},
+ capacitor_wall:{hero:'female',family:'shield',art:'assets/cards/charge_vent.webp',name:'蓄電ウォール',el:'bolt',cost:1,role:'防御',guard:6,charge:2,text:'ガードを6得る。チャージ+2。'},
+ thermal_sentry:{hero:'female',family:'mech',art:'assets/cards/relay_turret.webp',name:'サーマルセントリー',el:'fire',cost:2,role:'支援',deploy:'heavy',text:'自陣に砲台を設置。ターン終了時、同じ行に5ダメージ。'},
+ storm_cleave:{hero:'male',family:'sword',art:'assets/cards/thunder.webp',name:'ストームクリーヴ',el:'bolt',cost:2,role:'攻撃',damage:17,pattern:'cross',expose:2,synthesis:true,text:'前方の十字範囲に17ダメージ。脆弱2。'},
+ pulse_cannon:{hero:'male',family:'gun',art:'assets/cards/rail_burst.webp',name:'パルスキャノン',el:'water',cost:2,role:'攻撃',damage:13,pattern:'line5',reload:true,spareShot:true,synthesis:true,text:'前方5マスに13ダメージ。弾を3発装填し、次の装填射撃は弾を消費しない。'},
+ capacitor_aegis:{hero:'female',family:'shield',art:'assets/cards/fortress_guard.webp',name:'蓄電イージス',el:'bolt',cost:1,role:'防御',guard:13,charge:5,synthesis:true,text:'ガードを13得る。チャージ+5。'},
+ thermal_salvo:{hero:'female',family:'mech',art:'assets/cards/fire_command.webp',name:'サーマルサルヴォ',el:'fire',cost:1,role:'防御',guard:7,fireCommand:true,deviceBoost:3,synthesis:true,text:'ガードを7得る。設置済みの砲台が威力+3で今すぐ射撃。'}
 });
 const heroId=()=>state?.hero||'male';
 const heroStyle=()=>specialStyle()?.kind==='bug'?'bug':specialStyle()?.kind==='shadow'?'shadow':state?.style?.form||'base';
@@ -313,6 +321,7 @@ function renderHeroSelect(){
 function deviceAt(cell){return state.battle.devices?.some(device=>device.cell===cell)}
 function droneVolley(includeWard=true){
  const b=state.battle, bonusDamage=b.deviceBoost||0, mech=heroStyle()==='mech';
+ const hit=new Set();
  for(const device of b.devices||[]){
    const row=Math.floor(device.cell/6);
    if(device.kind==='ward'){
@@ -322,10 +331,11 @@ function droneVolley(includeWard=true){
    const amount=(mech?5:3)+(device.kind==='heavy'?2:device.kind==='jammer'?-1:0)+bonusDamage;
    battleEffect(device.cell,'emitter');
    for(const e of b.enemies.filter(e=>e.hp>0&&Math.floor(enemyCell(e)/6)===row)){
-     hitEnemy(e,amount,'セントリー','shot');
+     if(hitEnemy(e,amount,'セントリー','shot'))hit.add(e);
      if(device.kind==='jammer'&&e.hp>0)e.weak++;
    }
  }
+ for(const e of [...hit].sort((a,b)=>b.pos-a.pos))recoilEnemy(e,1);
  b.deviceBoost=0;
 }
 function hitEnemy(enemy,amount,label,kind='impact'){
@@ -335,6 +345,14 @@ function hitEnemy(enemy,amount,label,kind='impact'){
  battleEffect(enemyCell(enemy),loss?kind:'guard',loss?`−${loss}`:'BLOCK');
  state.stats.damage+=loss;playSfx(loss?'attack':'guard');
  log(`${label}：${FOES[enemy.id].name}に${loss}ダメージ。`);
+ return loss;
+}
+function recoilEnemy(enemy,damage){
+ if(!damage||enemy.hp<=0)return;
+ const next=enemy.pos+1;
+ const canPush=enemy.pos%3<2&&!state.battle.enemies.some(other=>other.hp>0&&other.pos===next);
+ if(canPush)enemy.pos=next;
+ battleEffect(enemyCell(enemy),canPush?'recoil-back':'recoil');
 }
 function bugCost(card){
  if(heroStyle()==='bug') card.bugCost=pick([0,1,2,3]);
@@ -343,7 +361,11 @@ function bugCost(card){
 const SYNTHESIS_RECIPES={
  element_blade:['heat_edge','water_sword','lightning_sword','wood_sword'],
  rail_burst:['packet_shot','quick_reload'],
- aegis_counter:['charge_wall','return_wave']
+ aegis_counter:['charge_wall','return_wave'],
+ storm_cleave:['arc_edge','breach_slash'],
+ pulse_cannon:['pulse_round','reserve_mag'],
+ capacitor_aegis:['capacitor_wall','guard_echo'],
+ thermal_salvo:['thermal_sentry','fire_command']
 };
 function synthesisMaterials(recipe,hand){
  const indices=new Set();
@@ -532,7 +554,7 @@ function migrateCardOwnership(run){
  }
  run.cardOwnership=2;
 }
-function loadRun(){try{let loaded=JSON.parse(localStorage.getItem(SAVE_KEY));if(!loaded||!loaded.deck||!loaded.map)throw Error();migrateCardOwnership(loaded);state=loaded;heroMotion=null;if(state.battle)state.battle.hand.forEach(c=>{if(!Number.isInteger(c.bugCost))bugCost(c)});if(!state.edges)state.edges=freshEdges();if(!state.path)state.path=[];render()}catch{localStorage.removeItem(SAVE_KEY);render()}}
+function loadRun(){try{let loaded=JSON.parse(localStorage.getItem(SAVE_KEY));if(!loaded||!loaded.deck||!loaded.map)throw Error();migrateCardOwnership(loaded);state=loaded;heroMotion=null;if(state.battle)state.battle.hand.forEach(c=>{if(!Number.isInteger(c.bugCost))bugCost(c)});if(!state.edges)state.edges=freshEdges();if(!state.path)state.path=[];battleEffects.clear();if(state.screen==='battle'&&state.battle?.phase==='victory'){battleWon();return}render()}catch{localStorage.removeItem(SAVE_KEY);render()}}
 function log(message){let b=state.battle;if(b){b.log.unshift(message);b.log=b.log.slice(0,12)}}
 function addGold(n){state.gold=Math.max(0,state.gold+n)}
 function heal(n){let before=state.hp;state.hp=Math.min(maxHp(),state.hp+n);if(state.hp>before)playSfx('heal');return state.hp-before}
@@ -744,13 +766,25 @@ function renderBattleGrid(previewOnly=false){
    const danger=own&&dangerAt(cell);
    const urgent=danger&&b.enemies.some(enemy=>enemy.hp>0&&(enemy.countdown??3)<=1&&intentHits(enemy.intent,cell));
    const fx=(battleEffects.get(cell)||[]).map(({kind,label})=>`<span class="battle-fx fx-${kind}" aria-hidden="true">${label}</span>`).join('');
-   const unit=player?heroToken()+heroResource()+combatHp(state.hp,maxHp(),'ally'):e?`<img class="enemy-character ${FOES[e.id].boss?'enemy-boss':''}" src="assets/enemies/${e.id}.webp" alt="">`+enemyBadge(e)+combatHp(e.hp,e.maxHp,'enemy'):deviceAt(cell)?'<img class="hero-device" src="assets/heroes/sentry.png" alt="セントリー">':'';
+   const recoil=(battleEffects.get(cell)||[]).find(effect=>effect.kind.startsWith('recoil'))?.kind||'';
+   const unit=player?heroToken()+heroResource()+combatHp(state.hp,maxHp(),'ally'):e?`<img class="enemy-character ${FOES[e.id].boss?'enemy-boss':''} ${recoil}" src="assets/enemies/${e.id}.webp" alt="">`+enemyBadge(e)+combatHp(e.hp,e.maxHp,'enemy'):deviceAt(cell)?'<img class="hero-device" src="assets/heroes/sentry.png" alt="セントリー">':'';
    return `<button class="tile ${own?'':'enemy-side'} ${danger?'danger':''} ${urgent?'danger-ready':''} ${attack?'target':''} ${attack&&e?'hit-target':''} ${movement?'move-target':''} ${skill?'skill-target':''} ${player?'player-tile':''}" data-action="tile" data-cell="${cell}" aria-label="${label}">${unit}<span class="tile-preview">${markup}</span>${fx}</button>`;
  }).join('');
  const overlay=grid.parentElement?.querySelector('.arena-pulse');
- if(overlay&&battleEffects.size){
+ if(battleEffects.size){
    const effects=[...battleEffects.values()].flat();
-   overlay.dataset.pulse=effects.some(fx=>fx.kind==='burst')?'enemy':effects.some(fx=>fx.kind.startsWith('trace')||fx.kind==='shot')?'attack':'support';
+   if(overlay)overlay.dataset.pulse=effects.some(fx=>fx.kind==='burst')?'enemy':effects.some(fx=>fx.kind.startsWith('trace')||fx.kind==='shot')?'attack':'support';
+   if(effects.some(fx=>['shot','slash','impact','follow','damage'].includes(fx.kind))){
+     grid.classList?.add('impact-camera');
+     const animations=grid.querySelectorAll?.('.hero-pose,.hero-pose-secondary')||[];
+     if(typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+       for(const pose of animations)for(const animation of pose.getAnimations?.()||[]){
+         if(animation.playState!=='running')continue;
+         animation.pause();
+         setTimeout(()=>{if(pose.isConnected&&animation.playState==='paused')animation.play()},65);
+       }
+     }
+   }
  }
  battleEffects.clear();
  heroMotion=null;
@@ -767,14 +801,15 @@ function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.ph
  if(d.damage){
    const cells=attackCells(c);
    for(const cell of cells)if(!ownCells.includes(cell))battleEffect(cell,family==='gun'?'trace-shot':'trace-cut');
-   const targets=b.enemies.filter(e=>e.hp>0&&cells.has(enemyCell(e)));
+   const targets=b.enemies.filter(e=>e.hp>0&&cells.has(enemyCell(e))).sort((a,b)=>b.pos-a.pos);
    if(!targets.length)log(`${cardName(c)}は空振り。射程を確認しよう。`);
    for(const enemy of targets){
      const result=attackForecast(c,enemy,modifiers);
-     hitEnemy(enemy,result.amount,cardName(c),family==='gun'?'shot':family==='sword'?'slash':'impact');
+     let damage=hitEnemy(enemy,result.amount,cardName(c),family==='gun'?'shot':family==='sword'?'slash':'impact');
      if(d.weak)enemy.weak+=d.weak;
-     if(result.follow)hitEnemy(enemy,result.follow,'連撃','follow');
+     if(result.follow&&enemy.hp>0)damage+=hitEnemy(enemy,result.follow,'連撃','follow');
      if(d.expose&&enemy.hp>0){enemy.vulnerable+=d.expose;battleEffect(enemyCell(enemy),'expose');log('脆弱+'+d.expose+'。');}
+     recoilEnemy(enemy,damage);
    }
    b.power=0;b.firstAttack=false;if(family==='sword')b.swordBoost=0;
  }
@@ -804,7 +839,9 @@ function enemyStrike(e){
  }
  e.weak=Math.max(0,e.weak-1);e.vulnerable=Math.max(0,e.vulnerable-1);
  if(state.hp<=0){state.hp=0;endRun(false);return false}
- if(intent.mode!=='guard'){
+ // Keep this action's knockback destination even if the hit triggered a counter.
+ const recoiling=battleEffects.get(enemyCell(e))?.some(effect=>effect.kind.startsWith('recoil'));
+ if(intent.mode!=='guard'&&!recoiling){
    const free=Array.from({length:9},(_,pos)=>pos).filter(pos=>pos!==e.pos&&!b.enemies.some(other=>other!==e&&other.hp>0&&other.pos===pos));
    if(foe.behavior==='dodge'){
      const sidesteps=free.filter(pos=>pos%3===e.pos%3&&Math.abs(pos-e.pos)===3);
@@ -825,7 +862,15 @@ function randomCards(n){
 function randomPiece(){let available=Object.keys(PIECES).filter(id=>!state.pieces.includes(id));return available.length?pick(available):null}
 function randomRelic(){let available=Object.keys(RELICS).filter(id=>!state.relics.includes(id));return available.length?pick(available):null}
 function addRelic(id){if(!id||state.relics.includes(id))return;state.relics.push(id);if(RELICS[id].kind==='hp'){state.maxHp+=7;state.hp+=7}}
-function battleWon(){playSfx('victory');let b=state.battle,type=b.type;state.stats.fights++;let gold=type==='boss'?95:type==='elite'?55:30+Math.floor(Math.random()*16);addGold(gold);heal((hasRelic('heal')?4:0)+bonus('heal'));let piece=type==='boss'||type==='elite'||Math.random()<.55?randomPiece():null;let relic=type==='elite'?randomRelic():null;if(relic)addRelic(relic);let relicChoices=type==='boss'?shuffled(Object.keys(RELICS).filter(id=>!state.relics.includes(id))).slice(0,3):[];state.reward={gold,cards:randomCards(3),piece,relic,relicChoices,type};state.history.push({stage:state.stage,floor:state.floor,type,result:'win'});state.battle=null;state.screen='reward';render();save()}
+function battleWon(){
+ const battle=state.battle;
+ if(battle.phase!=='victory'&&battleEffects.size&&typeof matchMedia==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   battle.phase='victory';
+   render();
+   setTimeout(()=>{if(state?.battle===battle&&state.screen==='battle')battleWon()},330);
+   return;
+ }
+ playSfx('victory');let b=state.battle,type=b.type;state.stats.fights++;let gold=type==='boss'?95:type==='elite'?55:30+Math.floor(Math.random()*16);addGold(gold);heal((hasRelic('heal')?4:0)+bonus('heal'));let piece=type==='boss'||type==='elite'||Math.random()<.55?randomPiece():null;let relic=type==='elite'?randomRelic():null;if(relic)addRelic(relic);let relicChoices=type==='boss'?shuffled(Object.keys(RELICS).filter(id=>!state.relics.includes(id))).slice(0,3):[];state.reward={gold,cards:randomCards(3),piece,relic,relicChoices,type};state.history.push({stage:state.stage,floor:state.floor,type,result:'win'});state.battle=null;state.screen='reward';render();save()}
 function rewardHTML(){let r=state.reward,needsRelic=r.type==='boss'&&r.relicChoices.length&&!r.relic;return `<h1 class="page-title">戦闘クリア</h1><div class="panel reward-panel"><div class="reward-ledger"><b class="toast">¤ ${r.gold} 獲得</b>${r.piece?`<span>🧩 ${PIECES[r.piece].name} を発見</span>`:''}${r.relic?`<button class="relic-reward" data-action="show-relics">${relicIconHTML(r.relic)}<span><b>${RELICS[r.relic].name}</b><small>${RELICS[r.relic].effect}</small></span></button>`:''}</div>${needsRelic?`<h2>ボスレリックを選択</h2><div class="relic-choice-row">${r.relicChoices.map(id=>`<button class="relic-choice" data-action="choose-relic" data-relic="${id}">${relicIconHTML(id)}<b>${RELICS[id].name}</b><small>${RELICS[id].effect}</small></button>`).join('')}</div>`:''}${needsRelic?'':`<details class="reward-picker"><summary>カード報酬を選ぶ</summary><div class="reward-grid">${r.cards.map((id,i)=>cardHTML(entry(id),i,'reward-card')).join('')}</div></details><div class="section-actions"><button class="ghost" data-action="reward-skip">スキップ →</button></div>`}</div>`}
 function chooseRelic(id){let r=state.reward;if(!r||r.type!=='boss'||r.relic||!r.relicChoices.includes(id))return;addRelic(id);r.relic=id;r.relicChoices=[];render()}
 function resolveReward(index){let r=state.reward;if(r.type==='boss'&&r.relicChoices.length&&!r.relic)return;if(index!==null){state.deck.push(entry(r.cards[index]));playSfx('reward')}if(r.piece&&!state.pieces.includes(r.piece))state.pieces.push(r.piece);let boss=r.type==='boss';state.reward=null;if(boss){state.currentNode=null;state.floor=7;state.screen='style';render();save()}else finishNode()}

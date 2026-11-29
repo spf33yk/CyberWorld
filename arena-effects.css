@@ -47,7 +47,31 @@
 @keyframes arena-scan{from{transform:translateY(-37%)}to{transform:translateY(37%)}}
 @keyframes arena-response{0%{opacity:0}24%{opacity:1}100%{opacity:0}}
 @keyframes arena-trace{0%{opacity:0;scale:.74 1}24%{opacity:1}100%{opacity:0;scale:1.07 1}}
+/* Hold the contact pose for 65 ms before the camera and sprite release. */
+.screen-battle .battle-grid.impact-camera {
+  animation: impact-camera-shake 240ms 65ms cubic-bezier(.22,.72,.34,1) both;
+}
+.screen-battle .enemy-character:is(.recoil,.recoil-back) {
+  --recoil-origin: 0%;
+  transform-origin: center bottom;
+  animation: enemy-recoil 260ms 65ms cubic-bezier(.16,.84,.35,1) both;
+}
+.screen-battle .enemy-character.recoil-back { --recoil-origin: -96%; }
+@keyframes impact-camera-shake {
+  0%,100% { translate: 0 0; }
+  15% { translate: 5px -2px; }
+  35% { translate: -4px 2px; }
+  57% { translate: 2px -1px; }
+  78% { translate: -1px 0; }
+}
+@keyframes enemy-recoil {
+  0% { transform: translateX(var(--recoil-origin)) scale(1.20,.82); }
+  58% { transform: translateX(3%) scale(.91,1.09); }
+  100% { transform: translateX(0) scale(1); }
+}
 @media(prefers-reduced-motion:reduce){
   .arena-atmosphere::after,.arena-pulse[data-pulse]{animation:none}
   .arena-atmosphere::after,.arena-pulse[data-pulse]{opacity:0}
+  .screen-battle .battle-grid.impact-camera,
+  .screen-battle .enemy-character:is(.recoil,.recoil-back){animation:none}
 }

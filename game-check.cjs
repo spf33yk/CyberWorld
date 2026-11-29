@@ -163,6 +163,25 @@ run("state.battle.enemies.forEach(enemy=>enemy.intent={mode:'row',index:0});endT
 assert.equal(run("state.battle.exhaust.some(card=>card.id==='element_blade')"),true);
 assert.equal(run("state.battle.discard.some(card=>card.id==='element_blade')"),false);
 assert.equal(run("state.deck.some(card=>CARD[card.id].synthesis)"),false);
-console.log('three-stage run, card movement, reaction countdown, relic effects, board, shop, rest, event, style OK');
+run("newRun('male');startBattle('fight');state.battle.hand=['arc_edge','breach_slash'].map(entry);Object.assign(state.battle.enemies[0],{pos:4,hp:99,guard:99,countdown:9})");
+assert.equal(run('stageSynthesisCard(0)&&stageSynthesisCard(0)&&synthesizeCard("storm_cleave")'),true);
+run('state.battle.hand.push(entry("storm_cleave"));useCard(0)');
+assert.equal(run('state.battle.enemies[0].pos'),4,'fully blocked hits do not push');
+run('state.battle.enemies[0].guard=0;state.battle.energy=3;useCard(0)');
+assert.equal(run('state.battle.enemies[0].pos'),5,'damage pushes the enemy one column back');
+run('recoilEnemy(state.battle.enemies[0],1)');
+assert.equal(run('state.battle.enemies[0].pos'),5,'knockback stays inside its row');
+run('const blocker={hp:10,pos:5};state.battle.enemies.push(blocker);state.battle.enemies[0].pos=4;recoilEnemy(state.battle.enemies[0],1)');
+assert.equal(run('state.battle.enemies[0].pos'),4,'knockback cannot enter occupied cells');
+for(const [hero,result,materials] of [
+ ['male','pulse_cannon',['pulse_round','reserve_mag']],
+ ['female','capacitor_aegis',['capacitor_wall','guard_echo']],
+ ['female','thermal_salvo',['thermal_sentry','fire_command']]
+]){
+ run(`newRun('${hero}');startBattle('fight');state.battle.hand=${JSON.stringify(materials)}.map(entry)`);
+ assert.equal(run(`stageSynthesisCard(0)&&stageSynthesisCard(0)&&synthesizeCard('${result}')`),true);
+ assert.equal(run('state.battle.hand[0].id'),result);
+}
+console.log('Run, battle, knockback, synthesis, relics, board, and map events OK');
 
 
