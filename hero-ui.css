@@ -11,6 +11,24 @@
 .hero-token .hero-idle-sprite{position:absolute;inset:0;visibility:hidden;animation:none!important}
 .hero-token[data-motion="idle"].idle-loaded .hero-idle-sprite{visibility:visible}
 .hero-token[data-motion="idle"].idle-loaded .hero-pose{visibility:hidden}
+.hero-idle-cels{
+  position:absolute;bottom:0;left:50%;translate:-50% 0;
+  width:auto;height:100%;aspect-ratio:1;overflow:hidden;
+}
+.hero-token .hero-idle-cels .hero-idle-sprite{
+  width:400%;height:200%;max-width:none;object-fit:fill;
+  image-rendering:auto;animation:none!important;
+}
+.hero-idle-cels[data-hero="female"]{--idle-row:-50%}
+.hero-token[data-motion="idle"] .hero-idle-cels .hero-idle-sprite{
+  animation:hero-idle-cels 2.8s steps(1,end) infinite!important;
+}
+@keyframes hero-idle-cels{
+  0%,100%{transform:translate(0,var(--idle-row,0%))}
+  44%{transform:translate(-25%,var(--idle-row,0%))}
+  59%{transform:translate(-50%,var(--idle-row,0%))}
+  77%{transform:translate(-75%,var(--idle-row,0%))}
+}
 .hero-token[data-motion="sword"] img{animation:hero-slash .36s ease-out both}
 .hero-token[data-motion="gun"] img{animation:hero-shot .32s ease-out both}
 .hero-token[data-motion="reload"] img{animation:hero-reload .38s ease-out both}
