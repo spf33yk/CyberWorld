@@ -541,8 +541,23 @@ const hasRelic=kind=>state?.relics.some(id=>RELICS[id].kind===kind);
 function specialStyle(){if(!state)return null;let touching=(a,b)=>a.cells.some(([ax,ay])=>b.cells.some(([bx,by])=>Math.abs(a.x+ax-b.x-bx)+Math.abs(a.y+ay-b.y-by)===1));let pair=(id1,id2)=>state.boardPlaced.some(a=>a.id===id1&&state.boardPlaced.some(b=>b.id===id2&&touching(a,b)));const onEdge=id=>state.boardPlaced.some(p=>p.id===id&&p.cells.some(([x,y])=>[0,3].includes(p.x+x)||[0,3].includes(p.y+y)));if(pair('clock','battery'))return {name:'バグスタイル',kind:'bug',effect:HERO_STYLES.bug.effect};if(pair('route','prism')&&onEdge('route'))return {name:'シャドースタイル',kind:'shadow',effect:HERO_STYLES.shadow.effect};if(pair('clock','route'))return {name:'オーバードライブ',effect:'攻撃+1、毎ターン移動+1',kind:'speed'};if(pair('memory','cache'))return {name:'フォートレス',effect:'最大HP+3、戦闘開始ガード+3',kind:'fortress'};return null}
 const maxHp=()=>state.maxHp+bonus('hp')+(specialStyle()?.kind==='fortress'?3:0);
 function save(){if(state&&!state.debugPreset&&state.screen!=='end')localStorage.setItem(SAVE_KEY,JSON.stringify(state))}
-function freshMap(){return Array.from({length:7},(_,f)=>Array.from({length:3},(_,lane)=>{if(f===6)return 'boss';if(f===0)return 'fight';if(f===5)return ['rest','shop','rest'][lane];let roll=Math.random();return roll<.48?'fight':roll<.64?'event':roll<.79?'elite':roll<.9?'shop':'rest'}))}
-function freshEdges(){return Array.from({length:6},()=>Array.from({length:3},(_,lane)=>{let out=[lane];let neighbor=lane+pick([-1,1]);if(neighbor>=0&&neighbor<3&&Math.random()<.65)out.push(neighbor);return out}))}
+const ROUTE_LANES=4;
+const ROUTE_EVENTS=['fight','fight','fight','fight','event','event','elite','shop','rest'];
+function freshMap(){
+ return Array.from({length:7},(_,floor)=>{
+   if(floor===0||floor>=5)return Array(ROUTE_LANES).fill(floor===0?'fight':floor===5?'rest':'boss');
+   const row=Array.from({length:ROUTE_LANES},()=>pick(ROUTE_EVENTS));
+   if(row.every(type=>type===row[0]))row[pick([0,1,2,3])]=pick(ROUTE_EVENTS.filter(type=>type!==row[0]));
+   return row;
+ });
+}
+function freshEdges(lanes=ROUTE_LANES){
+ return Array.from({length:6},()=>Array.from({length:lanes},(_,lane)=>{
+   const nearby=shuffled([lane-1,lane+1].filter(index=>index>=0&&index<lanes));
+   const destinations=[lane,...nearby.slice(0,Math.random()<.55?2:1)];
+   return destinations.sort((a,b)=>a-b);
+ }));
+}
 function newRun(hero='male',debugPreset=null){heroMotion=null;state={hero,debugPreset,cardOwnership:2,formUsage:{}, screen:'map',stage:0,floor:0,lane:1,map:freshMap(),edges:freshEdges(),path:[],hp:72,maxHp:72,gold:75,deck:[...Array.from({length:5},()=>entry('strike')),...Array.from({length:4},()=>entry('defend')),...HEROES[hero].starter.map(entry)],relics:[],pieces:['memory'],boardPlaced:[],style:null,usage:{},roleUsage:{},history:[],currentNode:null,battle:null,reward:null,shop:null,event:null,stats:{fights:0,cards:0,damage:0}};hoverCard=null;armedMoveIndex=null;if(!debugPreset){render();save()}}
 function migrateCardOwnership(run){
  if(run.cardOwnership===2)return;
@@ -559,7 +574,7 @@ function migrateCardOwnership(run){
  }
  run.cardOwnership=2;
 }
-function loadRun(){try{let loaded=JSON.parse(localStorage.getItem(SAVE_KEY));if(!loaded||!loaded.deck||!loaded.map)throw Error();migrateCardOwnership(loaded);state=loaded;heroMotion=null;if(state.battle)state.battle.hand.forEach(c=>{if(!Number.isInteger(c.bugCost))bugCost(c)});if(!state.edges)state.edges=freshEdges();if(!state.path)state.path=[];battleEffects.clear();if(state.screen==='battle'&&state.battle?.phase==='victory'){battleWon();return}render()}catch{localStorage.removeItem(SAVE_KEY);render()}}
+function loadRun(){try{let loaded=JSON.parse(localStorage.getItem(SAVE_KEY));if(!loaded||!loaded.deck||!loaded.map)throw Error();migrateCardOwnership(loaded);state=loaded;heroMotion=null;if(state.battle)state.battle.hand.forEach(c=>{if(!Number.isInteger(c.bugCost))bugCost(c)});if(!state.edges)state.edges=freshEdges(state.map[0].length);if(state.floor<5||(state.floor===5&&state.screen==="map"))state.map[5].fill("rest");if(!state.path)state.path=[];battleEffects.clear();if(state.screen==='battle'&&state.battle?.phase==='victory'){battleWon();return}render()}catch{localStorage.removeItem(SAVE_KEY);render()}}
 function log(message){let b=state.battle;if(b){b.log.unshift(message);b.log=b.log.slice(0,12)}}
 function addGold(n){state.gold=Math.max(0,state.gold+n)}
 function heal(n){let before=state.hp;state.hp=Math.min(maxHp(),state.hp+n);if(state.hp>before)playSfx('heal');return state.hp-before}
@@ -653,13 +668,14 @@ function renderTitle(){
  </section>`;
 }
 function mapHTML(preview=false){
- const s=state,x=[105,300,495],y=f=>700-f*105;
- let lines=[];for(let f=0;f<6;f++)for(let lane=0;lane<3;lane++)for(let dest of s.edges[f][lane]){let visited=s.path[f]===lane&&s.path[f+1]===dest,upcoming=f===s.floor-1&&s.lane===lane;lines.push(`<line class="route-line ${visited?'visited':''} ${upcoming?'upcoming':''}" x1="${x[lane]}" y1="${y(f)}" x2="${x[dest]}" y2="${y(f+1)}"/>`)}
- let nodes=[];for(let f=6;f>=0;f--)for(let lane=0;lane<3;lane++){let type=s.map[f][lane],[icon,label]=NODE_LABEL[type],available=!preview&&f===s.floor&&(f===0||s.edges[f-1]?.[s.lane]?.includes(lane)),past=f<s.floor,chosen=s.path[f]===lane;nodes.push(`<button class="route-node ${type} ${available?'available':''} ${past?'past':''} ${chosen?'chosen':''}" style="left:${x[lane]/6}%;top:${y(f)}px" data-action="node" data-floor="${f}" data-lane="${lane}" aria-label="階層${f+1} ${label}${available?' 進入可能':''}" title="階層${f+1} ${label}" ${available?'':'disabled'}><span class="route-glyph">${icon}</span><span class="route-node-label">${label}</span></button>`)}
+ const s=state,lanes=s.map[0].length;
+ const x=lane=>105+390*lane/(lanes-1),y=f=>700-f*105;
+ let lines=[];for(let f=0;f<6;f++)for(let lane=0;lane<lanes;lane++)for(let dest of s.edges[f][lane]){let visited=s.path[f]===lane&&s.path[f+1]===dest,upcoming=f===s.floor-1&&s.lane===lane;lines.push(`<line class="route-line ${visited?'visited':''} ${upcoming?'upcoming':''}" x1="${x(lane)}" y1="${y(f)}" x2="${x(dest)}" y2="${y(f+1)}"/>`)}
+ let nodes=[];for(let f=6;f>=0;f--)for(let lane=0;lane<lanes;lane++){let type=s.map[f][lane],[icon,label]=NODE_LABEL[type],available=!preview&&f===s.floor&&(f===0||s.edges[f-1]?.[s.lane]?.includes(lane)),past=f<s.floor,chosen=s.path[f]===lane;nodes.push(`<button class="route-node ${type} ${available?'available':''} ${past?'past':''} ${chosen?'chosen':''}" style="left:${x(lane)/6}%;top:${y(f)}px" data-action="node" data-floor="${f}" data-lane="${lane}" aria-label="階層${f+1} ${label}${available?' 進入可能':''}" title="階層${f+1} ${label}" ${available?'':'disabled'}><span class="route-glyph">${icon}</span><span class="route-node-label">${label}</span></button>`)}
  let legend=['event','shop','rest','fight','elite','boss'].map(type=>`<div><span class="legend-glyph ${type}">${NODE_LABEL[type][0]}</span>${NODE_LABEL[type][1]}</div>`).join('');
  return `<div class="map-screen-header"><h1>ステージ ${s.stage+1}：${STAGE_NAMES[s.stage]}</h1></div><div class="route-layout"><aside class="route-left">${preview?'':'<button class="map-back" data-action="to-title" aria-label="タイトルへ戻る">➜</button>'}<p>現在の階層<br><strong>${s.floor+1} / 7</strong></p></aside><div class="route-scroll" id="mapScroll"><div class="route-paper"><svg class="route-lines" viewBox="0 0 600 780" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>${nodes.join('')}</div></div><aside class="route-legend"><h2>凡例</h2>${legend}</aside></div>`
 }
-function enterNode(f,lane){if(state.screen!=='map'||f!==state.floor||(f>0&&!state.edges[f-1]?.[state.lane]?.includes(lane)))return;state.lane=lane;state.path[f]=lane;let type=state.map[f][lane];state.currentNode=type;if(['fight','elite','boss'].includes(type))startBattle(type);else if(type==='rest'){state.screen='rest';render();save()}else if(type==='shop'){state.shop=generateShop();state.screen='shop';render();save()}else{state.event=generateEvent();state.screen='event';render();save()}}
+function enterNode(f,lane){if(state.screen!=='map'||f!==state.floor||!state.map[f]?.[lane]||(f>0&&!state.edges[f-1]?.[state.lane]?.includes(lane)))return;state.lane=lane;state.path[f]=lane;let type=state.map[f][lane];state.currentNode=type;if(['fight','elite','boss'].includes(type))startBattle(type);else if(type==='rest'){state.screen='rest';render();save()}else if(type==='shop'){state.shop=generateShop();state.screen='shop';render();save()}else{state.event=generateEvent();state.screen='event';render();save()}}
 function finishNode(){state.currentNode=null;state.floor++;if(state.floor>=7){state.screen='style';state.floor=7}else state.screen='map';render();save()}
 function enemyGroup(type){let stage=state.stage;if(type==='boss')return [{id:['warden','phantom','origin'][stage],pos:4}];let common=stage===0?['mote','jelly','sparkbug','shard']:stage===1?['jelly','ember','sparkbug','shard']:['ember','sparkbug','mote','shard'];if(type==='elite')return [{id:pick(stage===0?['sentinel','hunter']:['hunter','sentinel']),pos:4}];let first=stage===0&&state.floor===0?['mote','jelly','shard'][state.lane]:pick(common);if(state.floor>=2&&Math.random()<.5)return [{id:first,pos:3},{id:pick(common),pos:5}];return [{id:first,pos:4}]}
 function intentFor(enemy){
