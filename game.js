@@ -529,7 +529,7 @@ const NODE_LABEL={fight:['⚔','通常戦'],elite:['✦','強敵'],rest:['✚','
 const STAGE_NAMES=['途切れた街路','逆流する記録庫','原点プロトコル'];
 const SAVE_KEY='patch-rift-run-v2';
 let state=null,hoverCard=null,armedMoveIndex=null,boardSelection=null,boardRotation=0;
-const MOVE_DIRS={attack:['up','right'],skill:['down','right'],power:[]};
+const MOVE_DIRS={attack:['up','right'],skill:['down','left'],power:[]};
 const DIR_ICON={up:'↑',down:'↓',left:'←',right:'→'};
 const moveDirections=c=>MOVE_DIRS[cardType(CARD[c.id])];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
