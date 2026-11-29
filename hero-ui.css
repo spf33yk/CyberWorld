@@ -7,7 +7,10 @@
 .hero-option b{font-size:1.2rem}
 .hero-option small{color:#bad5eb}
 .hero-token{position:absolute;pointer-events:none;left:50%;bottom:10%;width:90%;height:120%;translate:-50% 0;z-index:2;filter:hue-rotate(var(--hero-hue,0deg))}
-.hero-token img{width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;transform-origin:center bottom;animation:hero-idle 2s ease-in-out infinite}
+.hero-token img{width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;transform-origin:center bottom}
+.hero-token .hero-idle-sprite{position:absolute;inset:0;visibility:hidden;animation:none!important}
+.hero-token[data-motion="idle"].idle-loaded .hero-idle-sprite{visibility:visible}
+.hero-token[data-motion="idle"].idle-loaded .hero-pose{visibility:hidden}
 .hero-token[data-motion="sword"] img{animation:hero-slash .36s ease-out both}
 .hero-token[data-motion="gun"] img{animation:hero-shot .32s ease-out both}
 .hero-token[data-motion="reload"] img{animation:hero-reload .38s ease-out both}
@@ -21,7 +24,6 @@
 .hero-token[data-motion="gun"]::after{content:"";position:absolute;left:82%;top:31%;width:38%;height:5%;background:#d4ffff;box-shadow:0 0 10px #29eaff;animation:hero-packet .25s ease-out both}
 .hero-token[data-motion="shield"]::after,.hero-token[data-motion="mech"]::after{content:"";position:absolute;right:1%;bottom:9%;width:48%;height:17%;border:2px solid #9ffaff;border-radius:50%;box-shadow:0 0 9px #43cfff;animation:hero-ring .38s ease-out both}
 .card.hero-card .card-art{background-image:var(--hero-art)!important;background-size:cover!important;background-position:center!important}
-@keyframes hero-idle{50%{transform:scaleY(.975)}}
 @keyframes hero-slash{35%{transform:translateX(20%) skewX(-9deg);filter:drop-shadow(-10px 0 3px #27bdfd)}}
 @keyframes hero-shot{20%{transform:translateX(-9%) rotate(-6deg);filter:brightness(1.6)}}
 @keyframes hero-reload{40%{transform:rotate(8deg) translateY(3%);filter:brightness(1.35)}}
@@ -34,6 +36,10 @@
 @keyframes hero-packet{to{transform:translateX(170%);opacity:0}}
 @keyframes hero-ring{to{transform:scale(1.75);opacity:0}}
 @media(prefers-reduced-motion:reduce){.hero-token img{animation-duration:.001s!important}.hero-token::after{display:none}}
+@media(prefers-reduced-motion:reduce){
+  .hero-token[data-motion="idle"].idle-loaded .hero-idle-sprite{visibility:hidden}
+  .hero-token[data-motion="idle"].idle-loaded .hero-pose{visibility:visible}
+}
 .hero-token .hero-pose-secondary{position:absolute;inset:0;opacity:0;animation:none}
 .hero-token[data-motion="sword"].hero-two-pose .hero-pose{animation:hero-windup .94s ease-in-out both}
 .hero-token[data-motion="sword"].hero-two-pose .hero-pose-secondary{animation:hero-cut .94s ease-out both}

@@ -264,6 +264,9 @@ document.addEventListener('animationend',event=>{
  }
 });
 const preloadedHeroPoses=new Map();
+document.addEventListener('load',event=>{
+ if(event.target.classList?.contains('hero-idle-sprite'))event.target.parentElement.classList.add('idle-loaded');
+},true);
 function preloadHeroPoses(hero){
  if(typeof Image==='undefined'||preloadedHeroPoses.has(hero))return;
  const paths=Object.values(heroActionPoses[hero]).flat().map(frame=>'assets/heroes/actions/'+hero+'-'+frame+'.webp');
@@ -277,7 +280,9 @@ function heroToken(){
  const rest=`assets/heroes/${hero}-${form}.png`;
  const art=frame=>`assets/heroes/actions/${hero}-${frame}.webp`;
  const alternate=frames?.[1]?`<img class="hero-pose-secondary" alt="" src="${art(frames[1])}">`:'';
- return `<span class="hero-token ${alternate?'hero-two-pose':''}" aria-label="${HEROES[hero].name}・${HERO_STYLES[form].name}" data-rest-src="${rest}" data-motion="${motion?.name||'idle'}" style="--hero-hue:${special?0:hue}deg;--move-x:${motion?.x||0}%;--move-y:${motion?.y||0}%"><img class="hero-pose" alt="" src="${frames?art(frames[0]):rest}">${alternate}</span>`;
+ const allowsIdle=typeof matchMedia==='undefined'||!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const idle=allowsIdle?`<img class="hero-idle-sprite" alt="" src="assets/heroes/idle/${hero}-${form}.webp">`:'';
+ return `<span class="hero-token ${alternate?'hero-two-pose':''}" aria-label="${HEROES[hero].name}・${HERO_STYLES[form].name}" data-rest-src="${rest}" data-motion="${motion?.name||'idle'}" style="--hero-hue:${special?0:hue}deg;--move-x:${motion?.x||0}%;--move-y:${motion?.y||0}%"><img class="hero-pose" alt="" src="${frames?art(frames[0]):rest}">${alternate}${idle}</span>`;
 }
 function renderHeroSelect(){
  enterScreen('hero');
