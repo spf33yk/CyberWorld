@@ -185,11 +185,11 @@ for(const [hero,result,materials] of [
 console.log('Run, battle, knockback, synthesis, relics, board, and map events OK');
 for(let i=0;i<30;i++){
  const {map,edges}=run('({map:freshMap(),edges:freshEdges()})');
- assert(map.every(row=>row.length===4));
+ assert(map.every(row=>row.length===3));
  assert(map[5].every(type=>type==='rest'));
  assert(map[6].every(type=>type==='boss'));
  assert(map.slice(1,5).every(row=>new Set(row).size>=2));
- assert(edges.every(row=>row.every((links,lane)=>links.length>=2&&new Set(links).size===links.length&&links.every(dest=>dest>=0&&dest<4)&&links.includes(lane))));
+ assert(edges.every((row,floor)=>row.every((links,lane)=>links.length===(floor>=4?1:2)&&new Set(links).size===links.length&&links.every(dest=>dest>=0&&dest<3)&&links.includes(lane))));
 }
 
 
