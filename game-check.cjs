@@ -177,6 +177,10 @@ run('const blocker={hp:10,pos:5};state.battle.enemies.push(blocker);state.battle
 assert.equal(run('state.battle.enemies[0].pos'),4,'knockback cannot enter occupied cells');
 assert.equal(run('moveDirections(entry("strike")).join(",")'),'up,right');
 assert.equal(run('moveDirections(entry("defend")).join(",")'),'down,left');
+assert.equal(run('Object.values(CARD).filter(card=>card.reload).every(card=>cardType(card)==="spell")'),true);
+assert.match(run('acquisitionCardHTML("quick_reload",0,"reward-card")'),/合成素材.*ライトニングショット/);
+run('state.battle.enemies=[state.battle.enemies[0]];state.battle.enemies[0].intent={mode:"row",index:1};state.battle.enemies[0].countdown=1;renderBattleGrid()');
+assert.match(get('battleGrid').innerHTML,/danger-ready[^>]*>[^<]*<span class="enemy-danger-overlay"/);
 assert.equal(run('ownCells.filter(cell=>intentHits({mode:"cross",index:7},cell)).join(",")'),'1,6,7,8,13');
 assert.equal(run('ownCells.filter(cell=>intentHits({mode:"diagonal",index:1},cell)).join(",")'),'2,7,12');
 assert.equal(run('ownCells.filter(cell=>intentHits({mode:"corners"},cell)).join(",")'),'0,2,12,14');

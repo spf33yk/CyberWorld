@@ -240,6 +240,12 @@ Object.assign(CARD,{
  element_blade:{hero:'male',family:'sword',art:'assets/cards/element_blade.webp',name:'エレメントブレード',el:'neutral',cost:2,role:'攻撃',damage:32,pattern:'enemyfield',synthesis:true,text:'敵陣全体に32ダメージ。'},
  rail_burst:{hero:'male',family:'gun',art:'assets/cards/rail_burst.webp',name:'レールバースト',el:'bolt',cost:2,role:'攻撃',damage:15,pattern:'line5',reload:true,synthesis:true,text:'前方5マスに15ダメージ。射撃後に弾を3発装填。'},
  aegis_counter:{hero:'female',family:'shield',art:'assets/cards/aegis_counter.webp',name:'イージスカウンター',el:'water',cost:2,role:'攻撃',damage:14,pattern:'wide',counter:true,guard:7,synthesis:true,text:'前方3列に14ダメージ。全チャージを威力に加算し、ガード7。'},
+ edge_tactics:{hero:'male',family:'sword',art:'assets/cards/edge_relay.webp',name:'剣士の構え',el:'neutral',cost:1,role:'防御',guard:5,swordBoost:3,text:'ガードを5得る。次のソード攻撃+3。'},
+ tactical_cache:{hero:'male',family:'gun',art:'assets/cards/reserve_mag.webp',name:'タクティカルキャッシュ',el:'bolt',cost:1,role:'支援',spell:true,reload:true,energy:1,text:'弾を3発装填。マナを1回復。'},
+ repair_protocol:{hero:'male',family:'sword',art:'assets/cards/repair.webp',name:'セルフリペア',el:'wood',cost:2,role:'支援',spell:true,heal:5,text:'HPを5回復。'},
+ charge_relay:{hero:'female',family:'shield',art:'assets/cards/guard_echo.webp',name:'チャージリレー',el:'bolt',cost:1,role:'支援',charge:2,draw:1,text:'チャージ+2。カードを1枚引く。'},
+ renewal_field:{hero:'female',family:'shield',art:'assets/cards/repair.webp',name:'再生フィールド',el:'wood',cost:2,role:'支援',spell:true,heal:4,guard:4,text:'HPを4回復。ガードを4得る。'},
+ system_sync:{hero:'female',family:'mech',art:'assets/cards/overclock_drone.webp',name:'システム同期',el:'bolt',cost:1,role:'支援',spell:true,deviceBoost:2,draw:1,text:'次の砲台射撃の威力+2。カードを1枚引く。'},
  force_edge:{hero:'male',family:'sword',art:'assets/cards/breach_slash.webp',name:'フォースエッジ',el:'neutral',cost:1,role:'攻撃',damage:5,pattern:'line3',knockback:true,text:'前方3マスに5ダメージ。HPに命中した敵を奥へ1マス押す。'},
  repulse_wave:{hero:'female',family:'shield',art:'assets/cards/rebound.webp',name:'リパルスウェーブ',el:'water',cost:1,role:'攻撃',damage:5,pattern:'line3',knockback:true,text:'前方3マスに5ダメージ。HPに命中した敵を奥へ1マス押す。'},
  arc_edge:{hero:'male',family:'sword',art:'assets/cards/lightning_sword.webp',name:'アークエッジ',el:'bolt',cost:1,role:'攻撃',damage:6,pattern:'cross',weak:1,text:'前方の十字範囲に6ダメージ。弱体1。'},
@@ -381,6 +387,11 @@ function synthesisMaterials(recipe,hand){
 function heroRecipes(){
  return Object.entries(SYNTHESIS_RECIPES).filter(([id])=>CARD[id].hero===heroId());
 }
+function synthesisRecipeHint(card){
+ return heroRecipes().filter(([,recipe])=>recipe.includes(card.id))
+   .map(([,recipe])=>recipe.filter(id=>id!==card.id).map(id=>CARD[id].name).join(' ＋ '))
+   .join(' ／ ');
+}
 function synthesisCandidates(staged){
  if(!staged.length)return [];
  const ids=staged.map(card=>card.id);
@@ -416,6 +427,13 @@ function synthesisTrayHTML(){
      </div>
    </div>
    <button class="btn synthesis-submit" data-action="synthesize" data-recipe="${recipeId||''}" ${ready?'':'disabled'}>合成する</button>
+   <details class="synthesis-recipe-list" ${staged.length?'open':''}><summary>必要カード</summary>
+     ${(candidate?[candidate]:heroRecipes()).map(([,materials])=>`<div class="synthesis-recipe">${materials.map(id=>{
+       const status=staged.some(card=>card.id===id)?'staged':battle.hand.some(card=>card.id===id)?'in-hand':'missing';
+       const label={staged:'セット済み', 'in-hand':'手札にあり',missing:'手札になし'}[status];
+       return `<span class="${status}" title="${label}" aria-label="${CARD[id].name}、${label}">${CARD[id].name}</span>`;
+     }).join('')}</div>`).join('')}
+   </details>
    <div class="synthesis-controls">
      <label><input id="synthesisFilter" type="checkbox" ${battle.synthesisFilter?'checked':''}> 合成可能のみ</label>
      <select id="synthesisSort" aria-label="手札の並べ替え">
@@ -529,7 +547,7 @@ const NODE_LABEL={fight:['⚔','通常戦'],elite:['✦','強敵'],rest:['✚','
 const STAGE_NAMES=['途切れた街路','逆流する記録庫','原点プロトコル'];
 const SAVE_KEY='patch-rift-run-v2';
 let state=null,hoverCard=null,armedMoveIndex=null,boardSelection=null,boardRotation=0;
-const MOVE_DIRS={attack:['up','right'],skill:['down','left'],power:[]};
+const MOVE_DIRS={attack:['up','right'],skill:['down','left'],spell:['down','left'],power:[]};
 const DIR_ICON={up:'↑',down:'↓',left:'←',right:'→'};
 const moveDirections=c=>MOVE_DIRS[cardType(CARD[c.id])];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -591,8 +609,8 @@ function addGold(n){state.gold=Math.max(0,state.gold+n)}
 function heal(n){let before=state.hp;state.hp=Math.min(maxHp(),state.hp+n);if(state.hp>before)playSfx('heal');return state.hp-before}
 const CARD_FAMILY={sword:'ソード',gun:'ガン',shield:'シールド',mech:'メック'};
 const cardSubtype=id=>CARD_FAMILY[CARD[id].family]||(id==='strike'?'打撃':'防御');
-const CARD_TYPE={attack:'アタック',skill:'スキル',power:'パワー'};
-const cardType=d=>d.deploy?'power':d.damage?'attack':'skill';
+const CARD_TYPE={attack:'アタック',skill:'スキル',spell:'スペル',power:'パワー'};
+const cardType=d=>d.spell||d.reload?'spell':d.deploy?'power':d.damage?'attack':'skill';
 const cardLabel=id=>{const d=CARD[id];return `${ELEMENT[d.el]} · ${CARD_TYPE[cardType(d)]} · ${cardSubtype(id)}`};
 function cardArt(c){
  const d=CARD[c.id];
@@ -607,7 +625,15 @@ function cardHTML(c,index,action='play',options={}){
  const attrs=options.preview?'':`data-action="${action}" data-index="${index}" ${options.mode?`data-mode="${options.mode}"`:''} ${disabled?'disabled':''} ${options.unavailable?'aria-disabled="true"':''}`;
  return `<${tag} class="card card-${d.el} role-${d.role} type-${type} card-face" ${attrs}><span class="card-compass" aria-label="コスト ${cardCost(c)}、移動方向 ${(directions.map(direction=>DIR_ICON[direction]).join(' ')||'なし')}"><span class="cost">${cardCost(c)}</span>${arrows}</span><h3>${cardName(c)}</h3><span class="card-illustration"><img src="${art}" alt="" draggable="false"><span class="card-element ${d.el}" aria-label="属性：${ELEMENT[d.el]}">${ELEMENT[d.el]}</span><span class="card-subtype" aria-label="タイプ：${cardSubtype(c.id)}">${cardSubtype(c.id)}</span></span><span class="card-type"><span class="card-kind" aria-label="種類：${CARD_TYPE[type]}">${CARD_TYPE[type]}</span></span><p>${cardText(c)}</p></${tag}>`;
 }
-function battleCardHTML(c,index){const stage=canStageSynthesis(c)?`<button class="stage-material" data-action="stage-material" data-index="${index}" aria-label="${cardName(c)}を合成欄に置く">＋ 合成</button>`:'';return `<div class="battle-card ${armedMoveIndex===index?'move-armed':''}"><div class="stage-material-slot">${stage}</div>${cardHTML(c,index,'select-card')}</div>`}
+function battleCardHTML(c,index){
+ const partners=synthesisRecipeHint(c);
+ const stage=partners?`<button class="stage-material" data-action="stage-material" data-index="${index}" title="合成相手：${partners}" aria-label="${cardName(c)}を合成欄に置く。合成相手：${partners}" ${canStageSynthesis(c)?'':'disabled'}>＋ 合成素材</button>`:'';
+ return `<div class="battle-card ${armedMoveIndex===index?'move-armed':''}"><div class="stage-material-slot">${stage}</div>${cardHTML(c,index,'select-card')}</div>`;
+}
+function acquisitionCardHTML(id,index,action){
+ const card=entry(id),partners=synthesisRecipeHint(card);
+ return `<div class="acquisition-card">${cardHTML(card,index,action)}${partners?`<small class="acquisition-recipe"><b>合成素材</b> ＋ ${partners}</small>`:''}</div>`;
+}
 function cardText(c){let d=CARD[c.id];let t=d.text;if(c.up){t=t.replace(/\d+(?=ダメージ)/,String(cardNum(c,'damage'))).replace(/\d+(?=得る)/,String(cardNum(c,'guard'))).replace(/HPを\d+回復/,`HPを${cardNum(c,'heal')}回復`)}return t}
 function relicIconHTML(id){return `<span class="relic-art relic-${id}" aria-hidden="true"></span>`}
 function updateHeader(){let stats=$('runStats'),tray=$('relicTray');$('debugButton').hidden=!state?.debugPreset;$('mapButton').hidden=!state||state.screen==='map'||state.screen==='end';if(!state){stats.innerHTML='';tray.innerHTML='';return}stats.innerHTML=`${state.debugPreset?'<span class="debug-indicator">デバッグ中</span>':''}<span><em>階層</em> <strong>${state.stage+1}-${Math.min(7,state.floor+1)}</strong></span>${state.screen==='battle'?'':`<span><em>HP</em> <strong>${state.hp}/${maxHp()}</strong></span>`}<span><em>資金</em> <strong>¤${state.gold}</strong></span><span><em>スタイル</em> <strong>${state.style?ELEMENT[state.style.el]+'／'+state.style.role:'未覚醒'}${specialStyle()?' + '+specialStyle().name:''}</strong></span>`;tray.innerHTML=`<button class="relic-tray-label" data-action="show-relics">レリック ${state.relics.length}</button>${state.relics.map(id=>`<button class="relic-slot" data-action="show-relics" title="${RELICS[id].name}：${RELICS[id].effect}" aria-label="${RELICS[id].name}：${RELICS[id].effect}">${relicIconHTML(id)}</button>`).join('')}`}
@@ -782,7 +808,7 @@ function battleHTML(){
  <div class="battle-top-hud"><div class="battle-vitals"><span class="battle-turn">ターン ${b.turn}</span><span title="${HERO_STYLES[heroStyle()].effect||''}">${HERO_STYLES[heroStyle()].name}</span></div><div class="battle-hud-buttons"><button data-action="toggle-battle-log" aria-label="行動ログを表示">▤<small>ログ</small></button><button data-action="battle-board" aria-label="コアボードを表示">◇<small>コア</small></button><button data-action="battle-help" aria-label="遊び方を表示">☰<small>操作</small></button></div></div>
  <div class="arena-atmosphere" aria-hidden="true"></div><div class="arena-pulse" aria-hidden="true"></div><div id="battleGrid" class="battle-grid"></div>
  <aside id="battleLog" class="battle-log-popover" hidden><h2>行動ログ</h2><div class="log">${b.log.map(x=>`<div>${x}</div>`).join('')}</div></aside></section>
- <div class="battle-bottom-hud"><div class="battle-resources"><div class="energy-diamond"><span aria-hidden="true">◆</span><span class="mana-label">残りマナ</span><strong>${b.energy}</strong></div><div class="bonus-move">追加移動 <b>${b.moves}</b></div></div><section id="synthesisTray" class="synthesis-tray" aria-label="合成欄">${synthesisTrayHTML()}</section><section id="battleHand" class="hand" aria-label="手札">${battleHandHTML(b)}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
+ <div class="battle-bottom-hud"><div class="battle-hand-stack"><div class="battle-resources"><div class="energy-diamond"><span aria-hidden="true">◆</span><span class="mana-label">残りマナ</span><strong>${b.energy}</strong></div><div class="bonus-move">追加移動 <b>${b.moves}</b></div></div><section id="battleHand" class="hand" aria-label="手札">${battleHandHTML(b)}</section></div><section id="synthesisTray" class="synthesis-tray" aria-label="合成欄">${synthesisTrayHTML()}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
 }
 function showBattlePile(kind){let b=state?.battle;if(!b)return;let pile=kind==='draw'?b.draw:b.discard,title=kind==='draw'?'山札':'捨て札';openModal(`<h2>${title} <span class="mini">${pile.length}枚</span></h2><div class="deck-list">${pile.map(c=>`<div class="deck-item"><span class="tag ${CARD[c.id].el}">${cardLabel(c.id)}</span><b style="display:block;margin:5px 0">${cardName(c)}</b><small>${cardText(c)}</small></div>`).join('')||'<p class="muted">カードはありません。</p>'}</div>`)}
 function validMove(i,card){if(heroStyle()==='shadow')return !card&&ownCells.includes(i)&&i!==playerCell()&&!deviceAt(i);if(deviceAt(i))return false;let x=i%6,y=Math.floor(i/6),px=state.battle.pos%3,py=Math.floor(state.battle.pos/3);if(x>=3||Math.abs(x-px)+Math.abs(y-py)!==1)return false;if(!card)return true;let direction=x>px?'right':x<px?'left':y>py?'down':'up';return moveDirections(card).includes(direction)}
@@ -825,7 +851,8 @@ function renderBattleGrid(previewOnly=false){
    const fx=(battleEffects.get(cell)||[]).map(({kind,label})=>`<span class="battle-fx fx-${kind}" aria-hidden="true">${label}</span>`).join('');
    const recoil=(battleEffects.get(cell)||[]).find(effect=>effect.kind.startsWith('recoil'))?.kind||'';
    const unit=player?heroToken()+heroResource()+combatHp(state.hp,maxHp(),'ally'):e?`<img class="enemy-character ${FOES[e.id].boss?'enemy-boss':''} ${recoil}" src="assets/enemies/${e.id}.webp" alt="">`+enemyBadge(e)+combatHp(e.hp,e.maxHp,'enemy'):deviceAt(cell)?'<img class="hero-device" src="assets/heroes/sentry.png" alt="セントリー">':'';
-   return `<button class="tile ${own?'':'enemy-side'} ${danger?'danger':''} ${urgent?'danger-ready':''} ${attack?'target':''} ${attack&&e?'hit-target':''} ${movement?'move-target':''} ${skill?'skill-target':''} ${player?'player-tile':''}" data-action="tile" data-cell="${cell}" aria-label="${label}">${unit}<span class="tile-preview">${markup}</span>${fx}</button>`;
+   const warning=danger?'<span class="enemy-danger-overlay" aria-hidden="true"></span>':'';
+   return `<button class="tile ${own?'':'enemy-side'} ${danger?'danger':''} ${urgent?'danger-ready':''} ${attack?'target':''} ${attack&&e?'hit-target':''} ${movement?'move-target':''} ${skill?'skill-target':''} ${player?'player-tile':''}" data-action="tile" data-cell="${cell}" aria-label="${label}">${warning}${unit}<span class="tile-preview">${markup}</span>${fx}</button>`;
  }).join('');
  const overlay=grid.parentElement?.querySelector('.arena-pulse');
  if(battleEffects.size){
@@ -928,13 +955,13 @@ function battleWon(){
    return;
  }
  playSfx('victory');let b=state.battle,type=b.type;state.stats.fights++;let gold=type==='boss'?95:type==='elite'?55:30+Math.floor(Math.random()*16);addGold(gold);heal((hasRelic('heal')?4:0)+bonus('heal'));let piece=type==='boss'||type==='elite'||Math.random()<.55?randomPiece():null;let relic=type==='elite'?randomRelic():null;if(relic)addRelic(relic);let relicChoices=type==='boss'?shuffled(Object.keys(RELICS).filter(id=>!state.relics.includes(id))).slice(0,3):[];state.reward={gold,cards:randomCards(3),piece,relic,relicChoices,type};state.history.push({stage:state.stage,floor:state.floor,type,result:'win'});state.battle=null;state.screen='reward';render();save()}
-function rewardHTML(){let r=state.reward,needsRelic=r.type==='boss'&&r.relicChoices.length&&!r.relic;return `<h1 class="page-title">戦闘クリア</h1><div class="panel reward-panel"><div class="reward-ledger"><b class="toast">¤ ${r.gold} 獲得</b>${r.piece?`<span>🧩 ${PIECES[r.piece].name} を発見</span>`:''}${r.relic?`<button class="relic-reward" data-action="show-relics">${relicIconHTML(r.relic)}<span><b>${RELICS[r.relic].name}</b><small>${RELICS[r.relic].effect}</small></span></button>`:''}</div>${needsRelic?`<h2>ボスレリックを選択</h2><div class="relic-choice-row">${r.relicChoices.map(id=>`<button class="relic-choice" data-action="choose-relic" data-relic="${id}">${relicIconHTML(id)}<b>${RELICS[id].name}</b><small>${RELICS[id].effect}</small></button>`).join('')}</div>`:''}${needsRelic?'':`<details class="reward-picker"><summary>カード報酬を選ぶ</summary><div class="reward-grid">${r.cards.map((id,i)=>cardHTML(entry(id),i,'reward-card')).join('')}</div></details><div class="section-actions"><button class="ghost" data-action="reward-skip">スキップ →</button></div>`}</div>`}
+function rewardHTML(){let r=state.reward,needsRelic=r.type==='boss'&&r.relicChoices.length&&!r.relic;return `<h1 class="page-title">戦闘クリア</h1><div class="panel reward-panel"><div class="reward-ledger"><b class="toast">¤ ${r.gold} 獲得</b>${r.piece?`<span>🧩 ${PIECES[r.piece].name} を発見</span>`:''}${r.relic?`<button class="relic-reward" data-action="show-relics">${relicIconHTML(r.relic)}<span><b>${RELICS[r.relic].name}</b><small>${RELICS[r.relic].effect}</small></span></button>`:''}</div>${needsRelic?`<h2>ボスレリックを選択</h2><div class="relic-choice-row">${r.relicChoices.map(id=>`<button class="relic-choice" data-action="choose-relic" data-relic="${id}">${relicIconHTML(id)}<b>${RELICS[id].name}</b><small>${RELICS[id].effect}</small></button>`).join('')}</div>`:''}${needsRelic?'':`<details class="reward-picker"><summary>カード報酬を選ぶ</summary><div class="reward-grid">${r.cards.map((id,i)=>acquisitionCardHTML(id,i,'reward-card')).join('')}</div></details><div class="section-actions"><button class="ghost" data-action="reward-skip">スキップ →</button></div>`}</div>`}
 function chooseRelic(id){let r=state.reward;if(!r||r.type!=='boss'||r.relic||!r.relicChoices.includes(id))return;addRelic(id);r.relic=id;r.relicChoices=[];render()}
 function resolveReward(index){let r=state.reward;if(r.type==='boss'&&r.relicChoices.length&&!r.relic)return;if(index!==null){state.deck.push(entry(r.cards[index]));playSfx('reward')}if(r.piece&&!state.pieces.includes(r.piece))state.pieces.push(r.piece);let boss=r.type==='boss';state.reward=null;if(boss){state.currentNode=null;state.floor=7;state.screen='style';render();save()}else finishNode()}
 function restHTML(){return `<h1 class="page-title">安全な中継点</h1><div class="panel"><div class="choice-grid rest-actions"><button class="choice btn" data-action="rest-heal"><span aria-hidden="true">✚</span><b>休息</b><small>最大HPの30%を回復（現在 ${state.hp}/${maxHp()}）</small></button><button class="choice ghost" data-action="rest-upgrade"><span aria-hidden="true">⬆</span><b>強化</b><small>デッキ内のカードを1枚アップグレード</small></button></div></div>`}
 function finishRest(){finishNode()}
 function generateShop(){let cards=randomCards(3),piece=randomPiece(),relic=randomRelic();return {cards,piece,relic,removed:false,bought:[]}}
-function shopHTML(){let shop=state.shop;return `<h1 class="page-title">パケット商店</h1><div class="panel"><h2>カード</h2><div class="shop-grid">${shop.cards.map((id,i)=>`<div>${cardHTML(entry(id),i,'shop-card')}<br><button class="small-btn" data-action="buy-card" data-index="${i}" ${state.gold<55||shop.bought.includes('c'+i)?'disabled':''}>${shop.bought.includes('c'+i)?'購入済み':'¤55 で購入'}</button></div>`).join('')}</div><h2>特殊品</h2><div class="choice-grid">${shop.piece?`<button class="choice ghost" data-action="buy-piece" ${state.gold<90||shop.bought.includes('piece')?'disabled':''}><b>🧩 ${PIECES[shop.piece].name} · ¤90</b><small>${PIECES[shop.piece].effect}</small></button>`:''}${shop.relic?`<button class="choice ghost" data-action="buy-relic" ${state.gold<115||shop.bought.includes('relic')?'disabled':''}><b>${relicIconHTML(shop.relic)} ${RELICS[shop.relic].name} · ¤115</b><small>${RELICS[shop.relic].effect}</small></button>`:''}<button class="choice ghost" data-action="shop-remove" ${state.gold<75||shop.removed?'disabled':''}><b>カード削除 · ¤75</b><small>デッキから1枚除く</small></button></div><div class="section-actions"><button class="btn" data-action="leave-node">商店を出る</button></div></div>`}
+function shopHTML(){let shop=state.shop;return `<h1 class="page-title">パケット商店</h1><div class="panel"><h2>カード</h2><div class="shop-grid">${shop.cards.map((id,i)=>`<div>${acquisitionCardHTML(id,i,'shop-card')}<br><button class="small-btn" data-action="buy-card" data-index="${i}" ${state.gold<55||shop.bought.includes('c'+i)?'disabled':''}>${shop.bought.includes('c'+i)?'購入済み':'¤55 で購入'}</button></div>`).join('')}</div><h2>特殊品</h2><div class="choice-grid">${shop.piece?`<button class="choice ghost" data-action="buy-piece" ${state.gold<90||shop.bought.includes('piece')?'disabled':''}><b>🧩 ${PIECES[shop.piece].name} · ¤90</b><small>${PIECES[shop.piece].effect}</small></button>`:''}${shop.relic?`<button class="choice ghost" data-action="buy-relic" ${state.gold<115||shop.bought.includes('relic')?'disabled':''}><b>${relicIconHTML(shop.relic)} ${RELICS[shop.relic].name} · ¤115</b><small>${RELICS[shop.relic].effect}</small></button>`:''}<button class="choice ghost" data-action="shop-remove" ${state.gold<75||shop.removed?'disabled':''}><b>カード削除 · ¤75</b><small>デッキから1枚除く</small></button></div><div class="section-actions"><button class="btn" data-action="leave-node">商店を出る</button></div></div>`}
 function generateEvent(){return pick(['cache','fork','terminal','quarantine'])}
 function eventHTML(){let id=state.event,data={cache:['📦','放棄されたキャッシュ','切れかけた記憶が残る小箱。安全に解析するか、容量ごと取り込むか。',[['解析する','カードを1枚獲得する。','event-card'],['取り込む','最大HP+5、現在HP-8。','event-hp'],['立ち去る','変化なし。','leave-node']]],fork:['🔀','分岐する回線','高速経路が見えるが、ノイズが混ざっている。',[['高速経路を通る','¤85を獲得、HP-10。','event-gold'],['安全経路を探す','HPを12回復。','event-heal'],['引き返す','変化なし。','leave-node']]],terminal:['🖥️','古い管理端末','失効した管理権限が一部だけ動いている。',[['カードを最適化','カードを1枚強化。','event-upgrade'],['システムを再起動','HPを8回復。','event-heal-small'],['触れない','変化なし。','leave-node']]],quarantine:['🧪','隔離されたコード片','破損したコード片の奥に有用な回路が見える。',[['回路を抜き取る','ピースを獲得、HP-6。','event-piece'],['記録を売る','¤55を獲得。','event-sell'],['封印する','変化なし。','leave-node']]]}[id];return `<h1 class="page-title">${data[0]} ${data[1]}</h1><p class="subtitle">${data[2]}</p><div class="panel choice-grid">${data[3].map(([label,detail,action])=>`<button class="choice ghost" data-action="${action}"><b>${label}</b><small>${detail}</small></button>`).join('')}</div>`}
 function earnedForm(){const styles=HEROES[heroId()].styles;const counts=state.formUsage||{};const [first,second]=styles;return counts[first]||counts[second]?( (counts[first]||0)>=(counts[second]||0)?first:second):state.style?.form||'base'}

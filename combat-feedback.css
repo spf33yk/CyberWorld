@@ -35,11 +35,13 @@
   width:28px;height:28px;border:1px solid #b5faff;border-radius:50%;
   background:#073544d9;color:#d7fcff;font-size:20px;box-shadow:0 0 12px #74e9ff91;
 }
-.screen-battle .battle-grid .tile.danger::before{
+.screen-battle .battle-grid .tile.danger::before{background:none}
+.enemy-danger-overlay{
+  position:absolute;inset:2px;z-index:1;pointer-events:none;border-radius:2px;
   background:repeating-linear-gradient(130deg,#ffe55d9e 0 6px,transparent 6px 17px);
   box-shadow:inset 0 0 0 2px #ffdc5a;
 }
-.screen-battle .battle-grid .tile.danger-ready::before{
+.danger-ready .enemy-danger-overlay{
   background:repeating-linear-gradient(130deg,#ff294fcc 0 6px,#78082370 6px 17px);
   box-shadow:inset 0 0 0 2px #ff5270;
 }

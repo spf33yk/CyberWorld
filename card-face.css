@@ -8,6 +8,7 @@
 .card.card-face.type-attack{--frame-art:url('assets/card-frames/circuit-attack.png')}
 .card.card-face.type-skill{--frame-art:url('assets/card-frames/circuit-skill.png')}
 .card.card-face.type-power{--frame-art:url('assets/card-frames/circuit-power.png')}
+.card.card-face.type-spell{--kind-color:#f0b8ff;--face:#23143b;--frame-art:url('assets/card-frames/circuit-power.png')}
 .card.card-face::before{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:var(--frame-art) center/100% 100% no-repeat;
