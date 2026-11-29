@@ -410,11 +410,13 @@ function synthesisTrayHTML(){
  const [candidate]=synthesisCandidates(staged);
  const [recipeId,recipe]=candidate||[];
  const slotCount=Math.max(2,staged.length,recipe?.length||0);
+ const missing=recipe?.filter(id=>!staged.some(card=>card.id===id))||[];
  const slots=Array.from({length:slotCount},(_,index)=>{
    const card=staged[index];
+   const needed=missing[index-staged.length];
    return card
      ? `<button class="synthesis-mini synthesis-material card-${CARD[card.id].el}" data-action="return-material" data-index="${index}" aria-label="${cardName(card)}を手札に戻す" title="手札に戻す">${synthesisCardFace(card)}<span class="synthesis-remove" aria-hidden="true">×</span></button>`
-     : `<span class="synthesis-mini synthesis-empty" ${index===staged.length?'data-synthesis-drop':''} aria-label="カード ${String.fromCharCode(65+index)}"><span aria-hidden="true">＋</span></span>`;
+     : `<span class="synthesis-mini synthesis-empty ${needed?'synthesis-needed':''}" ${index===staged.length?'data-synthesis-drop':''} aria-label="${needed?CARD[needed].name+'が必要':'カード '+String.fromCharCode(65+index)}">${needed?synthesisCardFace(entry(needed)):'<span aria-hidden="true">＋</span>'}<span class="synthesis-drop-label">＋ セット</span></span>`;
  }).join('');
  const ready=recipe?.length===staged.length;
  const known=recipeId&&(state.synthesisDiscovered?.includes(recipeId)||[battle.hand,battle.exhaust].some(pile=>pile.some(card=>card.id===recipeId)));
@@ -627,12 +629,14 @@ function cardHTML(c,index,action='play',options={}){
 }
 function battleCardHTML(c,index){
  const partners=synthesisRecipeHint(c);
+ const matches=state.battle.synthesisSlots?.length&&canStageSynthesis(c);
  const stage=partners?`<button class="stage-material" data-action="stage-material" data-index="${index}" title="合成相手：${partners}" aria-label="${cardName(c)}を合成欄に置く。合成相手：${partners}" ${canStageSynthesis(c)?'':'disabled'}>＋ 合成素材</button>`:'';
- return `<div class="battle-card ${armedMoveIndex===index?'move-armed':''}"><div class="stage-material-slot">${stage}</div>${cardHTML(c,index,'select-card')}</div>`;
+ return `<div class="battle-card ${matches?'synthesis-match':''} ${armedMoveIndex===index?'move-armed':''}"><div class="stage-material-slot">${stage}</div>${cardHTML(c,index,'select-card')}</div>`;
 }
 function acquisitionCardHTML(id,index,action){
  const card=entry(id),partners=synthesisRecipeHint(card);
- return `<div class="acquisition-card">${cardHTML(card,index,action)}${partners?`<small class="acquisition-recipe"><b>合成素材</b> ＋ ${partners}</small>`:''}</div>`;
+ const owned=heroRecipes().some(([,recipe])=>recipe.includes(id)&&recipe.some(material=>material!==id&&state.deck.some(card=>card.id===material)));
+ return `<div class="acquisition-card">${cardHTML(card,index,action)}${partners?`<small class="acquisition-recipe"><b>合成素材</b> ＋ ${partners}${owned?'<span class="recipe-owned">相方あり</span>':''}</small>`:''}</div>`;
 }
 function cardText(c){let d=CARD[c.id];let t=d.text;if(c.up){t=t.replace(/\d+(?=ダメージ)/,String(cardNum(c,'damage'))).replace(/\d+(?=得る)/,String(cardNum(c,'guard'))).replace(/HPを\d+回復/,`HPを${cardNum(c,'heal')}回復`)}return t}
 function relicIconHTML(id){return `<span class="relic-art relic-${id}" aria-hidden="true"></span>`}
@@ -764,7 +768,7 @@ function battleEffect(cell,kind,label=''){
  const effects=battleEffects.get(cell)||[];
  effects.push({kind,label});battleEffects.set(cell,effects);
 }
-function enemyDamage(enemy){return Math.max(1,FOES[enemy.id].dmg+state.stage*2-(enemy.weak?3:0))}
+function enemyDamage(enemy,extraWeak=0){return Math.max(1,FOES[enemy.id].dmg+state.stage*2-((enemy.weak||extraWeak)?3:0))}
 function intentHits(intent,cell){
  if(!ownCells.includes(cell)||!intent)return false;
  const row=Math.floor(cell/6),column=cell%6;
@@ -780,6 +784,21 @@ function intentHits(intent,cell){
 }
 function dangerAt(cell){
  return ownCells.includes(cell)&&state.battle.enemies.some(e=>e.hp>0&&intentHits(e.intent,cell));
+}
+function cardGuardGain(card){
+ const d=CARD[card.id], b=state.battle;
+ if(!d.guard)return 0;
+ return cardNum(card,'guard')+(d.chargeToGuard?(b.charge||0):0)
+   +(d.family==='shield'&&heroStyle()==='shield'?2:0)
+   +(state.style?.role==='防御'&&state.style.el===d.el?2:0);
+}
+function counterPreview(enemies,cell,guard,extraWeak=()=>0){
+ if(!enemies.length)return '';
+ if(cell===null)return '反撃あり・移動先はランダム';
+ const hits=enemies.filter(enemy=>intentHits(enemy.intent,cell));
+ if(!hits.length)return '反撃を回避';
+ const damage=hits.reduce((sum,enemy)=>sum+enemyDamage(enemy,extraWeak(enemy)),0);
+ return damage>guard?`被ダメージ予測 ${damage-guard}`:'ガードで防ぐ';
 }
 function enemyBadge(enemy){
  const count=enemy.countdown??3;
@@ -808,16 +827,33 @@ function battleHTML(){
  <div class="battle-top-hud"><div class="battle-vitals"><span class="battle-turn">ターン ${b.turn}</span><span title="${HERO_STYLES[heroStyle()].effect||''}">${HERO_STYLES[heroStyle()].name}</span></div><div class="battle-hud-buttons"><button data-action="toggle-battle-log" aria-label="行動ログを表示">▤<small>ログ</small></button><button data-action="battle-board" aria-label="コアボードを表示">◇<small>コア</small></button><button data-action="battle-help" aria-label="遊び方を表示">☰<small>操作</small></button></div></div>
  <div class="arena-atmosphere" aria-hidden="true"></div><div class="arena-pulse" aria-hidden="true"></div><div id="battleGrid" class="battle-grid"></div>
  <aside id="battleLog" class="battle-log-popover" hidden><h2>行動ログ</h2><div class="log">${b.log.map(x=>`<div>${x}</div>`).join('')}</div></aside></section>
- <div class="battle-bottom-hud"><div class="battle-hand-stack"><div class="battle-resources"><div class="energy-diamond"><span aria-hidden="true">◆</span><span class="mana-label">残りマナ</span><strong>${b.energy}</strong></div><div class="bonus-move">追加移動 <b>${b.moves}</b></div></div><section id="battleHand" class="hand" aria-label="手札">${battleHandHTML(b)}</section></div><section id="synthesisTray" class="synthesis-tray" aria-label="合成欄">${synthesisTrayHTML()}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
+ <div class="battle-bottom-hud"><div class="battle-hand-stack"><div class="battle-resources"><div class="energy-diamond"><span aria-hidden="true">◆</span><span class="mana-label">残りマナ</span><strong>${b.energy}</strong><span id="manaPreview" class="mana-preview"></span></div><div class="bonus-move">追加移動 <b>${b.moves}</b></div></div><p id="cardActionNotice" class="card-action-notice"></p><section id="battleHand" class="hand" aria-label="手札">${battleHandHTML(b)}</section></div><section id="synthesisTray" class="synthesis-tray" aria-label="合成欄">${synthesisTrayHTML()}</section><div class="battle-turn-controls"><button class="end-turn-button" data-action="end-turn">ターン終了 <span>→</span></button><div class="battle-piles"><button data-action="battle-draw" aria-label="山札 ${b.draw.length}枚">▣ <b>${b.draw.length}</b><small>山札</small></button><button data-action="battle-discard" aria-label="捨て札 ${b.discard.length}枚">▤ <b>${b.discard.length}</b><small>捨て札</small></button></div></div></div></div>`
 }
 function showBattlePile(kind){let b=state?.battle;if(!b)return;let pile=kind==='draw'?b.draw:b.discard,title=kind==='draw'?'山札':'捨て札';openModal(`<h2>${title} <span class="mini">${pile.length}枚</span></h2><div class="deck-list">${pile.map(c=>`<div class="deck-item"><span class="tag ${CARD[c.id].el}">${cardLabel(c.id)}</span><b style="display:block;margin:5px 0">${cardName(c)}</b><small>${cardText(c)}</small></div>`).join('')||'<p class="muted">カードはありません。</p>'}</div>`)}
 function validMove(i,card){if(heroStyle()==='shadow')return !card&&ownCells.includes(i)&&i!==playerCell()&&!deviceAt(i);if(deviceAt(i))return false;let x=i%6,y=Math.floor(i/6),px=state.battle.pos%3,py=Math.floor(state.battle.pos/3);if(x>=3||Math.abs(x-px)+Math.abs(y-py)!==1)return false;if(!card)return true;let direction=x>px?'right':x<px?'left':y>py?'down':'up';return moveDirections(card).includes(direction)}
 function renderBattleGrid(previewOnly=false){
  const grid=$('battleGrid');
  if(!grid)return;
- const b=state.battle,card=b.hand[armedMoveIndex??hoverCard],allowed=card&&cardAllowed(card);
+ const b=state.battle,card=b.phase==='player'?b.hand[armedMoveIndex??hoverCard]:null,allowed=card&&cardAllowed(card);
  const d=allowed&&CARD[card.id],playable=d&&cardCost(card)<=b.energy;
  const target=playable?attackCells(card):new Set(), heroCell=playerCell();
+ const live=b.enemies.filter(enemy=>enemy.hp>0);
+ const imminent=live.filter(enemy=>(enemy.countdown??3)<=1&&enemy.intent?.mode!=='guard');
+ const hits=new Map(playable&&d.damage
+   ? live.filter(enemy=>target.has(enemyCell(enemy))).map(enemy=>[enemy,attackForecast(card,enemy)])
+   : []);
+ const survivingCounters=imminent.filter(enemy=>(hits.get(enemy)?.hp||0)<enemy.hp);
+ const effectCounter=playable&&(d.fireCommand&&imminent.length&&(b.devices||[]).some(device=>device.kind!=='ward')
+   ? '砲撃後に反撃の可能性'
+   : counterPreview(survivingCounters,heroCell,b.guard+cardGuardGain(card),enemy=>hits.has(enemy)?d.weak||0:0));
+ const mana=$('manaPreview');
+ if(mana)mana.textContent=!d?'':playable?` → ${b.energy-cardCost(card)+(d.energy||0)}（効果使用）`:` ／ 効果に必要 ${cardCost(card)}`;
+ const notice=$('cardActionNotice');
+ if(notice)notice.textContent=card&&imminent.length
+   ? playable&&!survivingCounters.length?'効果使用で反撃を阻止できます。':'効果使用・移動の直後に反撃。合成セットはカウントを消費しません。'
+   : '';
+ const synthesisReady=!!card&&canStageSynthesis(card);
+ $('synthesisTray')?.classList?.toggle('can-set-material',synthesisReady);
  const forecastTile=cell=>{
    const x=cell%6,y=Math.floor(cell/6),own=x<3,player=cell===heroCell;
    const enemy=b.enemies.find(unit=>unit.hp>0&&enemyCell(unit)===cell);
@@ -825,12 +861,14 @@ function renderBattleGrid(previewOnly=false){
    const deploy=playable&&d.deploy&&own&&!player&&!deviceAt(cell);
    const movement=own&&!deploy&&(card?allowed&&validMove(cell,card):(b.moves>0||heroStyle()==='shadow')&&validMove(cell,null));
    const skill=deploy||playable&&!d.pattern&&!d.deploy&&player;
-   const forecast=attack&&enemy&&d.damage?attackForecast(card,enemy):null;
+   const forecast=attack&&enemy?hits.get(enemy):null;
    const arrow=cell%6>heroCell%6?'→':cell%6<heroCell%6?'←':cell>heroCell?'↓':'↑';
-   const label=`${own?'自':'敵'} ${y+1}-${own?x+1:x-2}${player?`、味方 HP ${state.hp}/${maxHp()}`:enemy?`、${FOES[enemy.id].name} HP ${enemy.hp}/${enemy.maxHp}`:''}${forecast?`、予測ダメージ ${forecast.hp}`:''}${movement?'、移動先':''}`;
-   const movementMark=movement?`<span class="move-preview" aria-hidden="true">${card&&heroStyle()==='bug'?'?':arrow}</span>`:'';
-   const damageMark=forecast?`<span class="damage-preview ${forecast.hp>=enemy.hp?'lethal-preview':''}" aria-hidden="true">−${forecast.hp}</span>`:'';
-   return {own,player,enemy,attack,movement,skill,label,markup:movementMark+damageMark};
+   const randomMove=card&&heroStyle()==='bug';
+   const action=attack?`⚔ 攻撃${forecast?` ${forecast.hp}`:''}`:movement?`${randomMove?'?':arrow} 移動`:skill?deploy?'＋ 設置':'使用':'';
+   const feedback=movement&&card?counterPreview(imminent,randomMove?null:cell,b.guard):attack||skill?effectCounter:'';
+   const label=`${own?'自':'敵'} ${y+1}-${own?x+1:x-2}${player?`、味方 HP ${state.hp}/${maxHp()}`:enemy?`、${FOES[enemy.id].name} HP ${enemy.hp}/${enemy.maxHp}`:''}${action?'、'+action:''}${feedback?'、'+feedback:''}`;
+   const markup=action?`<span class="tile-action ${movement?'tile-action-move':attack?'tile-action-attack':'tile-action-skill'} ${forecast?.hp>=enemy?.hp?'lethal-preview':''}" aria-hidden="true"><b>${action}</b>${feedback?`<small>${feedback}</small>`:''}</span>`:'';
+   return {own,player,enemy,attack,movement,skill,label,markup};
  };
  if(previewOnly&&grid.querySelectorAll){
    const tiles=grid.querySelectorAll('[data-cell]');
@@ -881,7 +919,7 @@ function updateCardPreview(){
 }
 function dropCard(index,i){let b=state.battle,c=b?.hand[index];if(!c||b.phase!=='player'||!cardAllowed(c))return false;const d=CARD[c.id];if(d.deploy&&ownCells.includes(i)&&i!==playerCell()&&!deviceAt(i)&&cardCost(c)<=b.energy){useCard(index,i);return true}if(i%6<3&&validMove(i,c)){armedMoveIndex=index;movePlayer(i);return true}if((CARD[c.id].pattern&&i%6>=3&&attackCells(c).has(i))||(!d.pattern&&!d.deploy&&i===playerCell())){if(cardCost(c)>b.energy){log('エネルギーが足りません。移動には使用できます。');render();return false}useCard(index);return true}return false}
 function movePlayer(i){let b=state.battle;if(!b||b.phase!=='player')return;const from=playerCell();const form=heroStyle();if(form==='shadow'&&armedMoveIndex===null&&validMove(i,null)){b.pos=ownCells.indexOf(i);animateHero('move',from);playSfx('move');render();return}const destination=()=>ownCells.indexOf(form==='bug'?pick(ownCells.filter(cell=>cell!==from&&!deviceAt(cell))):i);if(armedMoveIndex!==null){let c=b.hand[armedMoveIndex];if(!c||!cardAllowed(c)||!validMove(i,c)){log('このカードの矢印方向にある隣接マスを選んでください。');render();return}b.pos=destination();animateHero('move',from);playSfx('move');b.hand.splice(armedMoveIndex,1);(CARD[c.id].synthesis?b.exhaust:b.discard).push(c);if(form==='bug')b.hand.forEach(bugCost);state.usage[CARD[c.id].el]=(state.usage[CARD[c.id].el]||0)+1;state.roleUsage['機動']=(state.roleUsage['機動']||0)+1;state.stats.cards++;log(`${cardName(c)}を移動に使用。`);armedMoveIndex=null;hoverCard=null;if(!advanceThreat(false))return;render();return}if(b.moves<1||!validMove(i,null)){log('移動カードを選択してください。追加移動があれば隣接マスを押せます。');render();return}b.pos=destination();animateHero('move',from);playSfx('move');b.moves--;log('追加移動を使用。');render()}
-function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.phase!=='player'||!cardAllowed(c)||cardCost(c)>b.energy)return;let d=CARD[c.id];if(d.deploy&&(!ownCells.includes(tile)||tile===playerCell()||deviceAt(tile)))return;const form=heroStyle(),family=d.family,modifiers=attackModifiers(c);if(d.damage&&modifiers.loaded){if(b.spareShot)b.spareShot=false;else b.ammo--;}if(d.counter)b.charge=0;if(d.reload){const rounds=3-(b.ammo||0);b.ammo=3;battleEffect(playerCell(),'reload',rounds>0?'+'+rounds:'');}if(d.deploy){(b.devices??=[]).push({cell:tile,kind:d.deploy});battleEffect(tile,'arrival');playSfx('deploy')}if(d.spareShot)b.spareShot=true;if(d.swordBoost){b.swordBoost=(b.swordBoost||0)+d.swordBoost;battleEffect(playerCell(),'charge','+'+d.swordBoost);}const gainedCharge=d.charge||(d.guardToCharge?Math.min(6,Math.floor(b.guard/2)):0);const spentCharge=d.chargeToGuard?(b.charge||0):0;if(d.chargeToGuard)b.charge=0;if(gainedCharge){const charge=gainedCharge*(form==='shield'?2:1);b.charge=(b.charge||0)+charge;battleEffect(playerCell(),'charge',`+${charge}`);}if(d.deviceBoost)b.deviceBoost=(b.deviceBoost||0)+d.deviceBoost+(form==='mech'?1:0);if(family)(state.formUsage??={})[family]=(state.formUsage[family]||0)+1;animateHero(d.reload&&!d.damage?'reload':d.swordBoost?'charge':family||(d.guard?'brace':d.damage?'impact':'mech'));b.energy-=cardCost(c);b.hand.splice(index,1);(d.exhaust||d.synthesis?b.exhaust:b.discard).push(c);hoverCard=null;armedMoveIndex=null;state.usage[d.el]=(state.usage[d.el]||0)+1;state.roleUsage[d.role]=(state.roleUsage[d.role]||0)+1;state.stats.cards++;
+function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.phase!=='player'||!cardAllowed(c)||cardCost(c)>b.energy)return;let d=CARD[c.id];if(d.deploy&&(!ownCells.includes(tile)||tile===playerCell()||deviceAt(tile)))return;const form=heroStyle(),family=d.family,modifiers=attackModifiers(c);if(d.damage&&modifiers.loaded){if(b.spareShot)b.spareShot=false;else b.ammo--;}if(d.counter)b.charge=0;if(d.reload){const rounds=3-(b.ammo||0);b.ammo=3;battleEffect(playerCell(),'reload',rounds>0?'+'+rounds:'');}if(d.deploy){(b.devices??=[]).push({cell:tile,kind:d.deploy});battleEffect(tile,'arrival');playSfx('deploy')}if(d.spareShot)b.spareShot=true;if(d.swordBoost){b.swordBoost=(b.swordBoost||0)+d.swordBoost;battleEffect(playerCell(),'charge','+'+d.swordBoost);}const gainedCharge=d.charge||(d.guardToCharge?Math.min(6,Math.floor(b.guard/2)):0);const guardGain=cardGuardGain(c);if(d.chargeToGuard)b.charge=0;if(gainedCharge){const charge=gainedCharge*(form==='shield'?2:1);b.charge=(b.charge||0)+charge;battleEffect(playerCell(),'charge',`+${charge}`);}if(d.deviceBoost)b.deviceBoost=(b.deviceBoost||0)+d.deviceBoost+(form==='mech'?1:0);if(family)(state.formUsage??={})[family]=(state.formUsage[family]||0)+1;animateHero(d.reload&&!d.damage?'reload':d.swordBoost?'charge':family||(d.guard?'brace':d.damage?'impact':'mech'));b.energy-=cardCost(c);b.hand.splice(index,1);(d.exhaust||d.synthesis?b.exhaust:b.discard).push(c);hoverCard=null;armedMoveIndex=null;state.usage[d.el]=(state.usage[d.el]||0)+1;state.roleUsage[d.role]=(state.roleUsage[d.role]||0)+1;state.stats.cards++;
  if(d.damage){
    const cells=attackCells(c);
    for(const cell of cells)if(!ownCells.includes(cell))battleEffect(cell,family==='gun'?'trace-shot':'trace-cut');
@@ -897,7 +935,7 @@ function useCard(index,tile=null){let b=state.battle,c=b.hand[index];if(!c||b.ph
    }
    b.power=0;b.firstAttack=false;if(family==='sword')b.swordBoost=0;
  }
- if(d.guard){let n=cardNum(c,'guard')+spentCharge+(family==='shield'&&form==='shield'?2:0)+(state.style?.role==='防御'&&state.style.el===d.el?2:0);b.guard+=n;battleEffect(playerCell(),'guard',`◇ +${n}`);playSfx('guard');log(`ガード+${n}。`)}if(d.heal){let n=heal(cardNum(c,'heal'));log(`HPを${n}回復。`)}if(d.moves){b.moves+=d.moves;log(`追加移動+${d.moves}。`)}if(d.energy){b.energy+=d.energy;log(`エネルギー+${d.energy}。`)}if(d.boost){b.power+=d.boost;log(`次の攻撃+${d.boost}。`)}if(d.fireCommand&&(b.devices||[]).some(device=>device.kind!=='ward'))droneVolley(false);if(d.draw)drawCards(d.draw);if(form==='bug')b.hand.forEach(bugCost);if(d.role==='支援'&&!b.supportUsed){b.supportUsed=true;if(state.style?.role==='支援')heal(2)}if(b.enemies.every(e=>e.hp<=0)){battleWon();return}if(!advanceThreat(false))return;render()}
+ if(d.guard){const n=guardGain;b.guard+=n;battleEffect(playerCell(),'guard',`◇ +${n}`);playSfx('guard');log(`ガード+${n}。`)}if(d.heal){let n=heal(cardNum(c,'heal'));log(`HPを${n}回復。`)}if(d.moves){b.moves+=d.moves;log(`追加移動+${d.moves}。`)}if(d.energy){b.energy+=d.energy;log(`エネルギー+${d.energy}。`)}if(d.boost){b.power+=d.boost;log(`次の攻撃+${d.boost}。`)}if(d.fireCommand&&(b.devices||[]).some(device=>device.kind!=='ward'))droneVolley(false);if(d.draw)drawCards(d.draw);if(form==='bug')b.hand.forEach(bugCost);if(d.role==='支援'&&!b.supportUsed){b.supportUsed=true;if(state.style?.role==='支援')heal(2)}if(b.enemies.every(e=>e.hp<=0)){battleWon();return}if(!advanceThreat(false))return;render()}
 function enemyStrike(e){
  const b=state.battle,foe=FOES[e.id],intent=e.intent;
  if(intent.mode==='guard'){
@@ -1025,7 +1063,7 @@ $('deckButton').onclick=()=>showDeck();$('boardButton').onclick=showBoard;$('hel
 let cardDrag=null,suppressCardClick=false;
 function finishCardDrag(){if(!cardDrag)return;cardDrag.ghost?.remove();cardDrag.source?.classList.remove('drag-source');document.querySelectorAll('.tile.drop-hover,[data-synthesis-drop].drop-hover').forEach(t=>t.classList.remove('drop-hover'));cardDrag=null}
 document.addEventListener('pointerdown',e=>{let card=e.target.closest('.screen-battle .hand [data-action="select-card"]');if(!card||e.button!==0||state?.battle?.phase!=='player')return;cardDrag={index:+card.dataset.index,startX:e.clientX,startY:e.clientY,source:card,ghost:null}});
-document.addEventListener('pointermove',e=>{if(!cardDrag)return;let d=cardDrag;if(!d.ghost&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>7){d.ghost=d.source.closest('.battle-card').cloneNode(true);d.ghost.classList.add('drag-ghost');d.source.closest('.hand').append(d.ghost);d.source.classList.add('drag-source');armedMoveIndex=d.index;playSfx('card-select');hoverCard=null;updateCardPreview()}if(d.ghost){d.ghost.style.left=`${e.clientX}px`;d.ghost.style.top=`${e.clientY}px`;document.querySelectorAll('.tile.drop-hover,[data-synthesis-drop].drop-hover').forEach(t=>t.classList.remove('drop-hover'));const below=document.elementFromPoint(e.clientX,e.clientY);const tile=below?.closest('#battleGrid [data-cell]');const tray=below?.closest('[data-synthesis-drop]');if(tile)tile.classList.add('drop-hover');if(tray&&canStageSynthesis(state.battle.hand[d.index]))tray.classList.add('drop-hover');e.preventDefault()}});
+document.addEventListener('pointermove',e=>{if(!cardDrag)return;let d=cardDrag;if(!d.ghost&&Math.hypot(e.clientX-d.startX,e.clientY-d.startY)>7){d.ghost=d.source.closest('.battle-card').cloneNode(true);d.ghost.classList.add('drag-ghost');d.source.closest('.hand').append(d.ghost);d.source.classList.add('drag-source');armedMoveIndex=d.index;playSfx('card-select');hoverCard=null;updateCardPreview()}if(d.ghost){d.ghost.style.left=`${e.clientX}px`;d.ghost.style.top=`${e.clientY}px`;document.querySelectorAll('.tile.drop-hover,[data-synthesis-drop].drop-hover').forEach(t=>t.classList.remove('drop-hover'));const below=document.elementFromPoint(e.clientX,e.clientY);const tile=below?.closest('#battleGrid [data-cell]');const tray=below?.closest('[data-synthesis-drop]');if(tile?.matches('.target,.move-target,.skill-target'))tile.classList.add('drop-hover');if(tray&&canStageSynthesis(state.battle.hand[d.index]))tray.classList.add('drop-hover');e.preventDefault()}});
 document.addEventListener('pointerup',e=>{if(!cardDrag)return;let d=cardDrag,dragged=!!d.ghost,below=dragged?document.elementFromPoint(e.clientX,e.clientY):null,tile=below?.closest('#battleGrid [data-cell]');finishCardDrag();if(dragged){suppressCardClick=true;setTimeout(()=>suppressCardClick=false,0);if(below?.closest('[data-synthesis-drop]')&&stageSynthesisCard(d.index))return;if(tile&&dropCard(d.index,+tile.dataset.cell))return;playSfx('ui-error');armedMoveIndex=null;hoverCard=null;updateCardPreview()}});
 document.addEventListener('pointercancel',()=>{finishCardDrag();armedMoveIndex=null;if(state?.screen==='battle')updateCardPreview()});
 document.addEventListener('click',e=>{let button=e.target.closest('[data-action]');if(!button)return;let action=button.dataset.action,index=+button.dataset.index;if(action==='select-card'&&suppressCardClick){suppressCardClick=false;return}switch(action){case 'new-run':playSfx('ui-confirm');closeModal();renderHeroSelect();break;case 'choose-hero':if(Object.hasOwn(HEROES,button.dataset.hero))newRun(button.dataset.hero);break;case 'show-map':if(state&&state.screen!=='map'){openModal(`<div class="route-preview">${mapHTML(true)}</div>`);const sc=$('mapScroll');if(sc)sc.scrollTop=sc.scrollHeight}break;case 'to-title':state=null;render();break;case 'show-relics':showRelics();break;case 'continue':loadRun();break;case 'node':enterNode(+button.dataset.floor,+button.dataset.lane);break;case 'tile':if(armedMoveIndex!==null){if(!dropCard(armedMoveIndex,+button.dataset.cell)){playSfx('ui-error');log('光るマスへカードを置いてください。')}}else if(+button.dataset.cell%6<3)movePlayer(+button.dataset.cell);break;case 'open-debug':if(!state||state.debugPreset||state.screen==='end')showDebugMenu();break;case 'debug-start':startDebugBattle(button.dataset.preset);break;case 'debug-hand':debugHand();break;case 'debug-resources':debugResources();break;case 'debug-exit':exitDebug();break;case 'stage-material':stageSynthesisCard(index);break;case 'return-material':returnSynthesisCard(index);break;case 'synthesize':synthesizeCard(button.dataset.recipe);break;case 'select-card':armedMoveIndex=armedMoveIndex===index?null:index;if(armedMoveIndex!==null)playSfx('card-select');hoverCard=null;updateCardPreview();break;case 'toggle-battle-log':{let panel=document.getElementById('battleLog');panel.hidden=!panel.hidden;break}case 'battle-board':showBoard();break;case 'battle-help':showHelp();break;case 'battle-draw':showBattlePile('draw');break;case 'battle-discard':showBattlePile('discard');break;case 'end-turn':endTurn();break;case 'reward-card':resolveReward(index);break;case 'choose-relic':chooseRelic(button.dataset.relic);break;case 'reward-skip':resolveReward(null);break;case 'rest-heal':heal(Math.ceil(maxHp()*.3));finishRest();break;case 'rest-upgrade':showDeck('upgrade');break;case 'buy-card':case 'buy-piece':case 'buy-relic':buy(action,index);break;case 'shop-remove':if(state.gold>=75&&!state.shop.removed)showDeck('remove');break;case 'leave-node':finishNode();break;case 'event-card':case 'event-hp':case 'event-gold':case 'event-heal':case 'event-heal-small':case 'event-piece':case 'event-sell':case 'event-upgrade':eventResolve(action);break;case 'choose-style':chooseStyle(button.dataset.element,button.dataset.role);break;case 'deck-select':onDeckSelect(index,button.dataset.mode);break;case 'board-pick':boardSelection=index;boardRotation=0;refreshBoard();break;case 'board-rotate':if(boardSelection!==null){boardRotation=(boardRotation+1)%4;refreshBoard()}break;case 'board-clear':state.boardPlaced=[];refreshBoard();save();break}});

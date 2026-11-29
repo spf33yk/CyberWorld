@@ -96,7 +96,7 @@ assert.equal(run("(()=>{const old={hero:'male',cardOwnership:1,deck:[{id:'pulse'
 run("newRun('male');state.lane=0;startBattle('fight')");
 assert.equal(run('state.battle.enemies[0].intent.mode'),'row');
 run("state.battle.enemies=[state.battle.enemies[0]];Object.assign(state.battle.enemies[0],{pos:4,hp:99,guard:4,countdown:4});state.battle.hand=[entry('twin_cut')];state.style={form:'sword'};armedMoveIndex=0;renderBattleGrid()");
-assert(get('battleGrid').innerHTML.includes('damage-preview'));
+assert(get('battleGrid').innerHTML.includes('tile-action-attack'));
 const forecast=run("attackForecast(state.battle.hand[0],state.battle.enemies[0]).hp");
 run('useCard(0)');
 assert.equal(run('state.battle.enemies[0].hp'),99-forecast);
@@ -194,6 +194,20 @@ for(const [hero,result,materials] of [
  assert.equal(run('state.battle.hand[0].id'),result);
 }
 console.log('Run, battle, knockback, synthesis, relics, board, and map events OK');
+run(`newRun('male');startBattle('fight');
+ state.battle.hand=['strike','quick_reload','packet_shot'].map(entry);
+ Object.assign(state.battle.enemies[0],{hp:99,pos:4,countdown:1,intent:{mode:'row',index:1}});
+ armedMoveIndex=0;renderBattleGrid()`);
+assert.match(get('battleGrid').innerHTML,/反撃を回避/);
+assert.match(get('battleGrid').innerHTML,/被ダメージ予測/);
+assert.match(get('manaPreview').textContent,/→ 2/);
+run('state.battle.energy=0;renderBattleGrid()');
+assert.doesNotMatch(get('battleGrid').innerHTML,/tile-action-attack/);
+assert.match(get('battleGrid').innerHTML,/tile-action-move/);
+assert.equal(run('stageSynthesisCard(1)'),true);
+assert.match(run('synthesisTrayHTML()'),/ライトニングショットが必要/);
+assert.match(run('battleHandHTML(state.battle)'),/synthesis-match/);
+assert.match(run('acquisitionCardHTML("packet_shot",0,"reward-card")'),/相方あり/);
 for(let i=0;i<30;i++){
  const {map,edges}=run('({map:freshMap(),edges:freshEdges()})');
  assert(map.every(row=>row.length===3));

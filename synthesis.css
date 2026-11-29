@@ -11,6 +11,29 @@
 .battle-resources .mana-label{font-size:11px}
 .battle-resources .energy-diamond strong{font-size:24px;line-height:1;color:#f2ffff}
 .battle-resources .bonus-move{font-size:10px}
+.mana-preview{font-size:12px;color:#a6f4ff}
+.mana-preview:empty,.card-action-notice:empty{display:none}
+.card-action-notice{margin:3px 0;color:#ffd5ae;font-size:11px}
+.tile-action{
+  position:absolute;z-index:6;pointer-events:none;left:50%;bottom:14%;translate:-50% 0;
+  display:grid;gap:2px;min-width:max-content;padding:3px 5px;border:1px solid #83e8fc;
+  border-radius:4px;background:#061b2e;color:#f3fcff;font:700 clamp(8px,1vw,13px)/1.1 system-ui;
+}
+.tile-action small{position:static;color:inherit;font:inherit}
+.tile-action-attack{border-color:#f8c17e;background:#421d23}
+.tile-action-attack.lethal-preview{border-color:#ffd7d7;background:#801d38}
+.tile-action-skill{border-color:#b4edac;background:#153927}
+.synthesis-needed img{position:absolute;inset:0;opacity:.42}
+.synthesis-needed .synthesis-cost{display:none}
+.synthesis-drop-label{display:none}
+.can-set-material [data-synthesis-drop]{border:2px solid #89ffe4;box-shadow:0 0 12px #67eac68c}
+.can-set-material [data-synthesis-drop] .synthesis-drop-label{
+  display:block;position:absolute;top:4px;left:4px;padding:2px 3px;
+  border-radius:3px;background:#053629;color:#dcfff1;font-size:10px;
+}
+.battle-card.synthesis-match .stage-material{border-color:#94ffe0;background:#10604c;box-shadow:0 0 10px #4affc786}
+.screen-battle .hand .battle-card.synthesis-match .card{outline:2px solid #94ffe0;outline-offset:-3px}
+.recipe-owned{display:inline-block;margin-left:4px;padding:1px 4px;border-radius:3px;background:#124d43;color:#d6ffed}
 .battle-bottom-hud .synthesis-tray{grid-area:1/1}
 .screen-battle .battle-bottom-hud .hand{
   height:204px;
@@ -87,6 +110,7 @@
 .stage-material:hover,.synthesis-material:hover{border-color:#b6fffd;background:#226981}
 .drag-ghost .stage-material-slot{display:none}
 @media(max-width:700px){
+  .tile-action{min-width:0;width:max-content;max-width:100%;padding:2px;bottom:4%}
   .battle-bottom-hud{grid-template-columns:minmax(148px,46%) minmax(0,1fr);grid-template-rows:auto auto;gap:5px}
   .battle-bottom-hud .synthesis-tray{grid-area:1/1;padding:6px 4px}
   .battle-bottom-hud .battle-resources{gap:2px 5px;padding:3px 5px}
