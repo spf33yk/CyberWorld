@@ -1,6 +1,9 @@
-.card.card-face.type-attack{--kind-color:#ff9b71;--face:#291823;--frame:polygon(8px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 8px)}
-.card.card-face.type-skill{--kind-color:#73e9ff;--face:#102935;--frame:inset(0 round 12px)}
-.card.card-face.type-power{--kind-color:#e0b2ff;--face:#21183d;--frame:polygon(13px 0,calc(100% - 13px) 0,100% 13px,100% calc(100% - 13px),calc(100% - 13px) 100%,13px 100%,0 calc(100% - 13px),0 13px)}
+/* Match the outer edge of the stretched frame art at every card size. */
+.card.card-face{--corner-cut:polygon(var(--cut-x) 0,calc(100% - var(--cut-x)) 0,100% var(--cut-y),100% calc(100% - var(--cut-y)),calc(100% - var(--cut-x)) 100%,var(--cut-x) 100%,0 calc(100% - var(--cut-y)),0 var(--cut-y))}
+.card.card-face.type-attack{--kind-color:#ff9b71;--face:#291823;--cut-x:11%;--cut-y:7.5%;--frame:var(--corner-cut)}
+.card.card-face.type-skill{--kind-color:#73e9ff;--face:#102935;--frame:inset(0 round 12% / 8%)}
+.card.card-face:is(.type-power,.type-spell){--cut-x:20%;--cut-y:13%;--frame:var(--corner-cut)}
+.card.card-face.type-power{--kind-color:#e0b2ff;--face:#21183d}
 .card.card-face,.screen-battle .hand .battle-card .card.card-face{
   background:linear-gradient(145deg,var(--face),#090f20 65%);border:0;border-radius:0;clip-path:var(--frame);
   grid-template-rows:36px 58px 16px 1fr;
